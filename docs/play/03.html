@@ -399,6 +399,7 @@ function createGame(api) {
     held.clear();mouse={};if(dispatch)dispatch.touch=null;
     for(const r of racers)if(r.human>=0){
       r.queuedDrift=false;r.queuedItem=false;r.oldD=false;r.oldU=false;
+      r.wheelSample=null;r.brakeSample=null;r.touchReturn=false;
       if(countdown>0)r.prestart=0;
     }
   }
@@ -419,12 +420,16 @@ function createGame(api) {
       if(held.has('ArrowUp')||held.has('Period'))d=true;
       if(held.has('Slash'))u=true;if(held.has('ArrowDown'))b=true;
     }
+    // Retain a flick or a brief brake that starts and ends inside a tick.
+    let touch=!!r.wheelSample;
+    if(touch)x=r.wheelSample.steer;
+    if(r.brakeSample!=null)b=true;
     for(const k in mouse){
       const p=mouse[k];if(p.side!==side)continue;
-      if(p.key==='wheel'){x=p.steer;if(p.slide)d=true}
+      if(p.key==='wheel'){touch=true;x=p.steer;if(p.slide)d=true}
       if(p.key==='drift')d=true;if(p.key==='item')u=true;if(p.key==='brake')b=true;
     }
-    return {x,d,u,b};
+    return {x,d,u,b,touch};
   }
   const rankScores=[15,12,10,8,6,4,2,1];
   function makeRacer(id,index,grid){
@@ -438,7 +443,7 @@ function createGame(api) {
       steer:0,drift:0,charge:0,tier:0,driftTime:0,driftLock:0,lean:0,skid:0,recover:0,
       draft:0,draftCD:0,perfect:0,brake:0,award:0,item:-1,itemUses:0,oldU:false,oldD:false,
       prestart:0,startResult:0,lap:0,lapStart:0,lapTimes:[],ended:0,rank:grid+1,danger:0,dangerKind:0,
-      notice:'',noticeTime:0,noticeColor:'',gap:0,queuedDrift:false,queuedItem:false,wr:0,ghostStamp:0,
+      notice:'',noticeTime:0,noticeColor:'',gap:0,queuedDrift:false,queuedItem:false,wheelSample:null,brakeSample:null,touchReturn:false,wr:0,ghostStamp:0,
       drifts:0,tricks:0,shorts:0,parries:0,stampTotal:0,impacts:0,deflect:0,
       firstPass:false,expressCD:0,zoneTouch:new Map(),recentTimes:[],sector:0,split:0,splitLife:0,
       modelPhase:driver.id*.97,tone:0,flash:0,parent:t.id,wind:0,field:'',wake:[]};
@@ -782,8 +787,8 @@ function createGame(api) {
     }
     r.shotWait-=dt;
     const p=courseAt(course,r.s),input=r.human>=0?action(r):cpu(r,dt);
-    const x=input.x, driftPressed=input.d&&(!r.oldD||r.queuedDrift),use=input.u&&!r.oldU||r.queuedItem;
-    r.queuedDrift=false;r.queuedItem=false;
+    const x=input.x, driftPressed=input.d&&!r.oldD||r.queuedDrift,use=input.u&&!r.oldU||r.queuedItem;
+    r.queuedDrift=false;r.queuedItem=false;r.wheelSample=null;r.brakeSample=null;
     r.oldD=input.d;r.oldU=input.u;
     if(use)fire(r);
     const off=(r.x<p.left+.08||r.x>p.right-.08)&&r.height<.34&&r.angel<=0&&r.boost<=0;
@@ -816,7 +821,10 @@ function createGame(api) {
     const acceleration=(r.boost>0?49:10.6+car.acc*1.01)*(icy?.86:1);
     r.v+=clamp(target-r.v,-dt*(off?44:input.b?41:31),acceleration*dt);
     r.v=max(0,r.v);r.brake=input.b;
-    r.steer=lerp(r.steer,r.spin>0?0:x,1-Math.exp(-dt*(12+car.grip*.4)*skid));
+    // The touch wheel already supplies an analog position. Keep the chassis
+    // inertia and the ice penalty but avoid a second slow steering ramp.
+    r.touchReturn=!!input.touch||!!(r.touchReturn&&!x&&abs(r.steer)>.015);
+    r.steer=lerp(r.steer,r.spin>0?0:x,1-Math.exp(-dt*((r.touchReturn?41:12)+car.grip*.4)*skid));
     if(r.fly>0){
       r.fly=max(0,r.fly-dt);
       let f=1-r.fly/r.flyDur;
@@ -955,7 +963,7 @@ function createGame(api) {
       const a=action(r);
       if(a.d&&!r.oldD)r.prestart=before;
       if(!a.d)r.prestart=0;
-      r.oldD=a.d;r.oldU=a.u;r.queuedDrift=false;r.queuedItem=false;
+      r.oldD=a.d;r.oldU=a.u;r.queuedDrift=false;r.queuedItem=false;r.wheelSample=null;r.brakeSample=null;
     }
     if(countdown<=0)for(let r of racers){
       let t=r.human>=0?r.prestart:api.rand()<[.04,.32,.72][difficulty]?.5:0;
@@ -2588,6 +2596,11 @@ function createGame(api) {
   function pointer(type,id,x,y,side){
     x-=side*960;
     if(type==='cancel'||type==='up'){
+      if(type==='cancel'&&mouse[id]){
+        const car=racers[mouse[id].side];
+        if(car?.wheelSample?.id===id)car.wheelSample=null;
+        if(car?.brakeSample===id)car.brakeSample=null;
+      }
       delete mouse[id];
       if(view==='play'&&side===1&&mode===0)relayTouch(x,y,id,type);
       return;
@@ -2605,12 +2618,14 @@ function createGame(api) {
         else if(Math.hypot(x-660,y-461)<59||inside(594,401,111,140))key='brake';
         if(!key)return;
         if(key==='item')r.queuedItem=true;if(key==='drift')r.queuedDrift=true;
+        if(key==='brake')r.brakeSample=id;
         mouse[id]={side,key,steer:0,startY:y,slide:false};
       }
       let v=mouse[id];
       if(v&&v.key==='wheel'){
         const x0=(x-157)/83;
         v.steer=abs(x0)<.085?0:clamp(x0,-1,1);
+        r.wheelSample={id,steer:v.steer};
         const slide=v.startY-y>59;
         if(slide&&!v.slide)r.queuedDrift=true;
         v.slide=slide;
@@ -3390,7 +3405,7 @@ footRail.addEventListener('click',e=>{
 
 // Auto layout. Gameplay always runs in the same world and keeps the same save,
 // including during rotation, resize, and a change between one and two seats.
-const lower=document.getElementById('lower'),lowerCtx=lower.getContext('2d',{alpha:false}),duelPad=document.getElementById('duelPad');
+const lower=document.getElementById('lower'),lowerCtx=surface(lower),duelPad=document.getElementById('duelPad');
 const names={
  '01':['驾驶舱','火控站','机库','校射靶场'],
  '02':['一号台','二号台','海报','控制台'],
@@ -3403,6 +3418,30 @@ const names={
  '09':['花床','光镜台','巡园','选花房'],
  '10':['主视角','助威台','开打','选手墙']
 };
+let inputOriginX=0,inputOriginY=0;
+let rasterCap=1.5,vsyncLast=0,vsyncTime=0,vsyncCount=0,lateCount=0;
+function resetDisplay(){
+ rasterCap=1.5;vsyncLast=vsyncTime=vsyncCount=lateCount=0
+}
+// Only reduce the backing bitmap after sustained missed display frames on
+// a panoramic panel. Never change CSS size, hit coordinates or simulation dt.
+function watchDisplay(t){
+ if(!game||suspended||frozen||loading||document.hidden||!meta||viewMode!=='dual'||
+    settings.quality!==1||rasterCap<=.75||game.status()!=='play'){
+   vsyncLast=vsyncTime=vsyncCount=lateCount=0;return
+ }
+ const ms=t-vsyncLast;
+ if(vsyncLast&&ms>0&&ms<160){
+   vsyncTime+=ms;vsyncCount++;if(ms>23)lateCount++;
+   if(vsyncTime>=1350){
+     if(lateCount*3>=vsyncCount&&vsyncTime>vsyncCount*23){
+        rasterCap=Math.max(.75,world.width/1920-.25)
+     }
+     vsyncCount=vsyncTime=lateCount=0
+   }
+ }else if(ms>=160)vsyncTime=vsyncCount=lateCount=0;
+ vsyncLast=t
+}
 let stacked=false,compact=false,layoutKey='',sceneKey='',roleLayout='primary',flipView=false,viewMode='dual',viewScale=1;
 function wantedView(){
  if(!game)return ['primary',''];
@@ -3434,7 +3473,7 @@ function frameRect(force=true){
  const geom=paired?'paired':aspect>=2.56?'dual':aspect<=1.29?'stack':'one';
  const stream=id+'_'+scene;
  if(stream!==sceneKey){focusSide=-2;sceneKey=stream}
- const key=[role,stream,settings.quality,settings.flip,focusSide,innerWidth,innerHeight,devicePixelRatio,geom,game?.deskSide?.()].join('/');
+ const key=[role,stream,settings.quality,rasterCap,settings.flip,focusSide,innerWidth,innerHeight,devicePixelRatio,geom,game?.deskSide?.()].join('/');
  if(!force&&key===layoutKey)return;
  roleLayout=role;layoutKey=key;
  const handset=geom==='one'||geom==='stack';
@@ -3460,10 +3499,11 @@ function frameRect(force=true){
  }
  scale=Math.max(.01,Math.min(width/w,usable/h));viewScale=scale;
  const a=left+(width-scale*w)*.5,b=(usable-scale*h)*.5;
+ inputOriginX=a-(activeSide===1?960*scale:0);inputOriginY=b;
  frame.style.width=w+'px';frame.style.height=h+'px';
  pan.style.left=(activeSide===1?-960:0)+'px';
  frame.style.transform='translate('+a+'px,'+b+'px) scale('+scale+')';
- const hi=settings.quality===0?.75:settings.quality===2?natural(1,2):natural(1,1.5);
+ const hi=settings.quality===0?.75:settings.quality===2?natural(1,2):Math.min(rasterCap,natural(1,1.5));
  if(world.width!==1920*hi){world.width=1920*hi;world.height=540*hi;backBuf=null}
  if(stacked&&lower.width!==world.width/2){lower.width=world.width/2;lower.height=world.height}
  latest='';
@@ -3475,13 +3515,21 @@ function presentLower(){
  lowerCtx.drawImage(world,w,0,w,h,0,0,w,h)
 }
 function viewCoords(e,origin){
- const r=pan.getBoundingClientRect(),localX=(e.clientX-r.left)*1920/r.width,localY=(e.clientY-r.top)*540/r.height;
+ // The frame is fixed to the viewport. Reuse the transform computed at layout
+ // time instead of forcing a fresh DOM layout for every finger sample.
+ const localX=(e.clientX-inputOriginX)/scale,localY=(e.clientY-inputOriginY)/scale;
  if(stacked&&(origin===1||origin==null&&localY>=540))return [localX+960,localY-540];
  return [localX,localY]
 }
 
 const $=id=>document.getElementById(id), world=$("world"), frame=$("frame"), pan=$("pan"), overlay=$("overlay"), mark=$("signature"), wide=$("wideTools"), cover=$("cover");
-const ctx=world.getContext('2d',{alpha:false,desynchronized:false});
+// On Chromium, ask for a low-latency swap chain. Older WebViews may ignore the hint.
+function surface(node){
+ let context;
+ try{context=node.getContext('2d',{alpha:false,desynchronized:true})}catch(_){}
+ return context||node.getContext('2d',{alpha:false});
+}
+const ctx=surface(world);
 const params=new URLSearchParams(location.search);
 const paired=networkBuild&&['0','1'].includes(params.get('seat')), seat=paired?+params.get('seat'):-1;
 let cached={},saveOK=true;
@@ -3525,7 +3573,7 @@ function activate(state){
  if(game)game.clear();
  const g=games.find(d=>d.id===state.id);
  meta=g||null;
- seed=state.seed;frameN=0;accum=0;last=0;pending=[];
+ seed=state.seed;frameN=0;accum=0;last=0;pending=[];resetDisplay();
  settings.flip=!!state.flip;settings.reduced=!!state.reduced;
  suspended=false;panel='';confirm='';clearTouches();latest='';backBuf=null;
  const myApi={
@@ -3619,10 +3667,12 @@ function render(){
  presentLower();controlsOnly();
 }
 function clearTouches(){
- releaseRail();
- if(pads)pads.reset();
- touches.clear();keyDown.clear();press={};fingerTest.clear();maxPoints.fill(0);
- if(game)game.clear();
+ changedInput=false;clearing=true;
+ try{
+   releaseRail();if(pads)pads.reset();
+   touches.clear();keyDown.clear();press={};fingerTest.clear();maxPoints.fill(0);
+   if(game)game.clear()
+ }finally{clearing=false}
 }
 function openPause(){
  if(suspended||!game)return;clearTouches();suspended=true;panel='root';confirm='';accum=0;
@@ -3667,7 +3717,7 @@ function doCommand(c){
  if(c==='flip'){settings.flip=!settings.flip;clearTouches()}
  if(c==='reduced')settings.reduced=!settings.reduced;
  if(c==='music'||c==='sound')settings[c]=!settings[c];
- if(c==='quality'){settings.quality=(settings.quality+1)%3;frameRect()}
+ if(c==='quality'){settings.quality=(settings.quality+1)%3;resetDisplay();frameRect()}
  if(audioHost)audioHost.update();
  if(seat!==1)storePrefs();
  latest='';render();
@@ -3680,12 +3730,38 @@ function deliverEvent(a){
  if(kind==='p')game.pointer(...v);
  if(kind==='k')game.key(...v);
 }
+// Keep at most one tick of input credit. The next animation frame pays it back.
+// Bursts, multi-touch and 120 Hz panels must never speed up the 60 Hz game.
+let changedInput=false,insideFrame=false,clearing=false,flushPending=false;
+// Dispatch all PointerEvents belonging to one physical sample before ticking.
+// This also keeps simultaneous taps on the two seats on the same game clock.
+const inputPort=typeof MessageChannel==='function'?new MessageChannel():null;
+function flushInput(){
+ flushPending=false;
+ if(!changedInput||insideFrame||frozen||suspended||loading||paired||clearing)return;
+ insideFrame=true;
+ try{runFrame(performance.now())}catch(err){fail(err)}finally{insideFrame=false}
+}
+if(inputPort)inputPort.port1.onmessage=flushInput;
+function inputFrame(){
+ if(frozen||suspended||!game||loading||paired||clearing)return;
+ changedInput=true;
+ if(insideFrame||flushPending)return;
+ if(last&&accum+(performance.now()-last)*.001<-.00045)return;
+ if(!inputPort){flushInput();return}
+ flushPending=true;
+ inputPort.port2.postMessage(0)
+}
 function submit(a){
  if(loading)return;
  if(paired){
    if(seat===1){link.sendInput(a);return}
    if(link.online)pending.push(a);
- }else deliverEvent(a);
+ }else{
+   const current=game;
+   deliverEvent(a);
+   if(current===game&&(a[0]==='p'||a[0]==='k'))inputFrame();
+ }
 }
 function stepOne(){
  if(suspended||!game)return;
@@ -3696,13 +3772,14 @@ function runFrame(t){
  let paint=false;
  if(loading){last=t;return}
  if(!last)last=t;
- let elapsed=Math.max(0,Math.min(.12,(t-last)*.001));last=t;
+ const elapsed=Math.max(0,Math.min(.12,(t-last)*.001));last=t;
  if(frozen||seat===1)return;
  if(paired&&!link.online)return;
  if(suspended&&!pending.length)return;
  accum+=elapsed;
  let batch=0;
- while(accum>=dt&&batch<7){
+ const nowInput=changedInput&&!paired;
+ while(batch<7&&(accum>=dt-.00045||(nowInput&&!batch&&accum>=-.00045))){
   accum-=dt;
   if(paired){
     const events=pending;pending=[];
@@ -3715,31 +3792,47 @@ function runFrame(t){
   if(suspended)break;
   batch++;
  }
- if(paint)render();
+ if(paint){
+   changedInput=false;
+   render();
+ }
 }
 function fail(err){
  if(!loading&&game)game.clear();
  loading=true;initialMessage('游戏已暂停','画面加载遇到问题，请重新打开本页。');
  console.error(err);
 }
-function loop(t){try{if(pads)pads.tick(t);runFrame(t)}catch(err){fail(err)}requestAnimationFrame(loop)}
+function loop(t){
+ insideFrame=true;
+ try{watchDisplay(t);if(pads)pads.tick(t);runFrame(performance.now())}
+ catch(err){fail(err)}
+ finally{insideFrame=false}
+ requestAnimationFrame(loop)
+}
 function touchAudio(){
  if(!audioHost||document.hidden)return;
  audioHost.unlock();
 }
 function onPointer(e){
- const type=e.type.slice(7), id='s'+(seat===1?'1':'0')+'t'+e.pointerId;
+ const raw=e.type==='pointerrawupdate',type=raw?'move':e.type.slice(7), id='s'+(seat===1?'1':'0')+'t'+e.pointerId;
  if(!['down','move','up','cancel'].includes(type))return;
  if(type==='down'){
   if(e.button>0||suspended||loading)return;
   if(e.cancelable)e.preventDefault();
   try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}
  }else if(!touches.has(id))return;
- let [x,y]=viewCoords(e,touches.get(id)?.original);
+ const prev=touches.get(id);
+ if(type==='move'){
+   if(e.timeStamp<prev.lastStamp)return;
+   // A raw sample is also delivered in a later pointermove. Never apply it twice.
+   if(e.clientX===prev.px&&e.clientY===prev.py)return;
+   prev.px=e.clientX;prev.py=e.clientY;prev.lastStamp=e.timeStamp;
+ }
+ let [x,y]=viewCoords(e,prev?.original);
  const origin=type==='down'?(paired?seat:+(x>=960)):touches.get(id).original;
  if(flipNow())x+=origin?-960:960;
  const s=flipNow()?1-origin:origin;
- if(type==='down')touches.set(id,{original:origin,side:s,x,y});
+ if(type==='down')touches.set(id,{original:origin,side:s,x,y,lastStamp:e.timeStamp,px:e.clientX,py:e.clientY});
  else if(type==='move'){Object.assign(touches.get(id),{x,y})}
  else touches.delete(id);
  submit(['p',type,id,x,y,s]);
@@ -3762,8 +3855,11 @@ function onTest(e){
  })
 }
 for(const t of ['pointerdown','pointerup','pointermove','pointercancel']){
- for(const canvas of [world,lower])canvas.addEventListener(t,onPointer,{passive:false});
+ for(const canvas of [world,lower])canvas.addEventListener(t,onPointer,{passive:t!=='pointerdown'});
  overlay.addEventListener(t,onTest);
+}
+if('onpointerrawupdate' in window){
+ for(const canvas of [world,lower])canvas.addEventListener('pointerrawupdate',onPointer,{passive:true});
 }
 for(const canvas of [world,lower])canvas.addEventListener('lostpointercapture',e=>{
  let id='s'+(seat===1?'1':'0')+'t'+e.pointerId;
@@ -3773,7 +3869,8 @@ document.addEventListener('pointerdown',touchAudio,true);
 document.addEventListener('keydown',touchAudio,true);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('dragstart',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// touch-action:none and pointer capture own the gesture. Do not block the
+// compositor by waiting for an extra document-wide touchmove handler.
 function keyboard(e){
  let down=e.type==='keydown',code=e.code;
  if(e.metaKey||e.ctrlKey||e.altKey||code==='F5'||code==='F12'||code==='Tab')return;
@@ -3829,7 +3926,7 @@ overlay.addEventListener('click',e=>{
  submit(['c',cmd]);
 });
 function publishTest(){
- window.qa={game,api,advance(n=1){for(let i=0;i<n;i++)stepOne()},step(n=1){for(let i=0;i<n;i++)stepOne();render()},freeze(b=true){frozen=!!b;last=0;accum=0},state(){return game.inspect()},render,
+ window.qa={game,api,advance(n=1){for(let i=0;i<n;i++)stepOne()},step(n=1){for(let i=0;i<n;i++)stepOne();render()},freeze(b=true){frozen=!!b;last=0;accum=0;changedInput=false},state(){return game.inspect()},render,
   info(){return {suspended,panel,confirm,audio:audioHost&&audioHost.inspect(),pads:pads&&pads.info(),ready:!loading,seed,frame:frameN,seat,game:meta&&meta.id||'hall',settings:{...settings},focusSide,activeSide,view:viewMode,scale,flip:flipNow(),inputs:touches.size}},
   choose,command:c=>submit(['c',c])};
 }
