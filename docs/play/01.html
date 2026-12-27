@@ -4260,6 +4260,9 @@ function createPads(){
   'menu02':plus('Enter Backspace H P 1 2 U M'),
   'menu03':plus('Enter R H V 1 2 3 C - - P B'),
   'menu05':plus('Enter Backspace H R Q E'),
+  'research05':plus('Enter Backspace H - 1 2 3'),
+  'end05':plus('Enter Backspace H R'),
+  'end10':plus('Enter Backspace Space R'),
   'menu06':plus('Enter Backspace H P B N'),
   'menu07':plus('Enter Backspace H T G N'),
   'menu09':plus('Enter Backspace H T B N'),
@@ -4275,13 +4278,17 @@ function createPads(){
    '01':plus('Q - Q - Q Q', [null,null,null,null]),
    '03':[],
    '04':plus('C G T - T T',[null,null,null,null]),
-   '05':plus('F G Z - Z -',arrows),
+   '05':plus('F G Z - Z -',['KeyI','KeyK','KeyJ','KeyL']),
    '07':plus('- - P -',[null,null,null,null]),
    '08':plus('G - Q E Q E Q E',[null,null,'KeyQ','KeyE']),
    '09':plus('1 2 3 4 BracketLeft BracketRight D -',[null,null,'BracketLeft','BracketRight']),
    '10':plus('1 2 3 C',[null,null,null,null])
  };
  function profile(id,mode,who){
+  if(id==='10'&&mode==='menu'&&game.status()==='menu')return plus('Enter Space H R 1 2 3 4 - - 5 6');
+  if(id==='10'&&mode==='roster')return who?
+    plus('Comma Period N M T H'):
+    plus('J K U I T H',['KeyW','KeyS','KeyA','KeyD']);
   if(who===1&&mode==='play'&&partner[id])return partner[id];
   if(mode==='play'||mode==='duel'){
     return maps[id+(who&&maps[id+'r']?'r':'')]||maps.default
@@ -4504,14 +4511,14 @@ const pointers={
  hall:'轻点游戏名，再点一次进入。也可以在封面上左右滑动。',
  '01':'机库点「按键图解」看六键演示。战斗中暂停可查拾取记录。',
  '02':'各选一件道具，再按准备。每次开拍前会公布新的规则。',
- '03':'起跑灯变黄后按住漂移。弯中反打，蓄够火再松手。',
- '04':'蹬墙后留住速度。快降可以压低落点，早点接上下一跳。',
- '05':'先铺好弯道，再让守卫在必经之路上成长。',
+ '03':'按住漂移左右拖动。反打蓄力，车轮冒出彩色火花后松手。',
+ '04':'点疾跑切成慢走，空中也能收速。落地前可以预按下一跳。',
+ '05':'按住金色王卵开路。吹哨集合虫群，护送卵车回巢。',
  '06':'敌人红纹将满时架反。副手等架反成功再补上最后一笔。',
  '07':'走位引出敌人起手，贴身格挡后接反击。',
  '08':'空中随时可以改变方向。给最后一次落脚留一点体力。',
  '09':'先看光镜预估分。先加花粉，再按花粉提高共鸣。',
- '10':'防住第一击再贴身摔。命中后可以用闪步取消收招。'
+ '10':'防守时向下蹲防。下加拳挑空，跳起追击。'
 };
 function bindDuel(id,scene,usable,a,b,scale){
  const map=spareControls[id],narrow=stacked||viewMode==='single',playing=['play','duel','fight','run'].includes(scene);
@@ -4581,7 +4588,7 @@ const names={
  '02':['一号台','二号台','海报','控制台'],
  '03':['赛道','领航图','车库','选赛道'],
  '04':['纸厂','回放台','出发','关卡册'],
- '05':['地道','生态图','守城','选地层'],
+ '05':['地道','生态图','迁徙','选地层'],
  '06':['渡使','护灯阵','启渡','选兵器'],
  '07':['铁城','管线盘','潜行','装备'],
  '08':['山径','风图','登山','路线'],
@@ -4629,6 +4636,8 @@ function setTabs(scene,align){
  if(meta?.id==='02'&&scene==='catalog')tab=['片单','选节目'];
  if(meta?.id==='02'&&scene==='menu'&&game?.deskSide?.()===0)tab=['控制台','海报'];
  if(['help','book','practice','archive','end','loot','route','result','rack','puzzles','chart','research','driver','album','shop','workshop','altar'].includes(scene))tab=['第一页','第二页'];
+ if(meta?.id==='03'&&scene==='driver')tab=['选邮差','看车'];
+ if(meta?.id==='10'&&scene==='roster'&&roleLayout!=='both')tab=['选角色','看招式'];
  if(meta?.id==='01'&&scene==='help')tab=['飞行与装备','支援与补给'];
  wide.className=align;
  for(const b of wide.children){
@@ -4741,7 +4750,7 @@ function choose(id){
  activate(state);
 }
 function activate(state){
- if(game)game.clear();
+ if(game){game.clear();if(game.dispose)game.dispose()}
  const g=games.find(d=>d.id===state.id);
  meta=g||null;
  seed=state.seed;frameN=0;accum=0;last=0;pending=[];resetDisplay();
