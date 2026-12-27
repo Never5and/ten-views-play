@@ -3731,7 +3731,7 @@ function railKey(parent,label,k){
 }
 const directional=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],wasd=['KeyA','KeyD','KeyW','KeyS'];
 const spareControls={
- '01':[['方向','精移','火控','破云','蓄力'],[directional,'KeyX','KeyQ','KeyC','KeyZ']],
+ '01':[['方向','慢移','换支援','清屏弹','蓄力'],[directional,'KeyX','KeyQ','KeyC','KeyZ']],
  '03':[['左转','右转','刹车','漂移','道具'],['KeyA','KeyD','KeyS','Space','KeyE'],['ArrowLeft','ArrowRight','ArrowDown','Period','Slash']],
  '04':[['左','右','快降','变速','跳跃'],...[0,1].map(s=>[80,220,635,365,838].map(x=>({x,s})))],
  '05':[['方向','引水','变速','停表','工具'],[directional,'KeyF','KeyX','KeyP','Space']],
@@ -3743,7 +3743,7 @@ const spareControls={
 };
 const pointers={
  hall:'轻点游戏名，再点一次进入。也可以在封面上左右滑动。',
- '01':'机库点「试射」看主炮和僚机。战斗中暂停可查拾取记录。',
+ '01':'机库点「按键图解」看六键演示。战斗中暂停可查拾取记录。',
  '02':'各选一件道具，再按准备。每次开拍前会公布新的规则。',
  '03':'起跑灯变黄后按住漂移。弯中反打，蓄够火再松手。',
  '04':'蹬墙后留住速度。快降可以压低落点，早点接上下一跳。',
@@ -3818,7 +3818,7 @@ footRail.addEventListener('click',e=>{
 // including during rotation, resize, and a change between one and two seats.
 const lower=document.getElementById('lower'),lowerCtx=surface(lower),duelPad=document.getElementById('duelPad');
 const names={
- '01':['驾驶舱','火控站','机库','校射靶场'],
+ '01':['驾驶舱','副手支援','机库','武器试射'],
  '02':['一号台','二号台','海报','控制台'],
  '03':['赛道','领航图','车库','选赛道'],
  '04':['纸厂','回放台','出发','关卡册'],
@@ -3865,11 +3865,12 @@ function setTabs(scene,align){
  let list=names[meta&&meta.id];
  let tab=!list?['封面','游戏目录']:scene==='menu'?list.slice(2):list.slice(0,2);
  if(roleLayout==='both')tab=['一号位','二号位'];
- if(meta?.id==='01'&&scene==='range')tab=['校射靶场','海报'];
+ if(meta?.id==='01'&&scene==='range')tab=['武器试射','海报'];
  if(meta?.id==='10'&&scene==='select')tab=['选手与规则','选手墙'];
  if(meta?.id==='02'&&scene==='catalog')tab=['片单','选节目'];
  if(meta?.id==='02'&&scene==='menu'&&game?.deskSide?.()===0)tab=['控制台','海报'];
  if(['help','book','practice','archive','end','loot','route','result','rack','puzzles','chart','research','driver','album','shop','workshop','altar'].includes(scene))tab=['第一页','第二页'];
+ if(meta?.id==='01'&&scene==='help')tab=['飞行与装备','支援与补给'];
  wide.className=align;
  for(const b of wide.children){
    const n=Number(b.dataset.side);
