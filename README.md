@@ -2,6 +2,8 @@
 
 **[进入街机厅](https://never5and.github.io/ten-views-play/?v=1.1.0)**　 ·　[打开游玩手册](https://never5and.github.io/ten-views-play/guide.html?v=1.1.0)
 
+[全部游戏与二维码](https://never5and.github.io/ten-views-play/games/)　 ·　[扫码图](https://never5and.github.io/ten-views-play/games/all.png)
+
 手机、电脑或大连屏用浏览器打开即可。左右滑动封面，再点「进入游戏」。也可以直接选择下面的独立入口，每个入口只加载一款游戏。
 
 | 游戏 | 玩法 | 手册 |
