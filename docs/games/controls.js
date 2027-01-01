@@ -34,8 +34,13 @@ function bind(w,seat,view,send){
   target.addEventListener(type,fn,{capture:true,passive});
   disposers.push(()=>target.removeEventListener(type,fn,true));
  };
+ // Keep the wire format in its original 1920x540 coordinate system. The
+ // negotiated viewport can be wider or narrower. Browser hit testing has
+ // already undone the transform of the iframe at the time of the event.
+ const rx=w.innerWidth/1920,ry=w.innerHeight/540;
+ const xWire=x=>clamp(x/rx,seat*960,seat*960+959.99),yWire=y=>clamp(y/ry,0,539.99);
  const hit=(x,y)=>{
-   let node=doc.elementFromPoint(clamp(x,.01,1919.99),clamp(y,.01,539.99))||doc.body;
+   let node=doc.elementFromPoint(clamp(x,.01,w.innerWidth-.01),clamp(y,.01,w.innerHeight-.01))||doc.body;
    const shadow=node?.shadowRoot;
    if(shadow)node=shadow.elementFromPoint(x,y)||node;
    return node;
@@ -49,12 +54,14 @@ function bind(w,seat,view,send){
  function pointer(e){
   if(!e.isTrusted||replayed.has(e))return;
   if(e.type==='pointerleave'&&e.target!==doc.documentElement)return;
+  // The connection dialog belongs to the physical screen that opened it.
+  if(e.composedPath?.().some(n=>n.hasAttribute?.('data-lounge-link')))return;
   if(e.type==='pointerdown')unlock();
   if(e.type==='click'&&e.target?.closest?.('a[download]'))return;
   e.stopImmediatePropagation();
   if(e.type==='click'&&!e.target?.closest?.('input[type=range]'))e.preventDefault();
   const pid=Math.abs(e.pointerId||0)%65536;
-  const p=['p',seat,e.type,pid,clamp(e.clientX,seat*960,seat*960+959.99),clamp(e.clientY,0,539.99),
+  const p=['p',seat,e.type,pid,xWire(e.clientX),yWire(e.clientY),
     types.includes(e.pointerType)?e.pointerType:'mouse',e.buttons&3,e.isPrimary?1:0,clamp(e.button,-1,2)];
   if(e.type==='pointermove'){
     moves.set(pid,p);return;
@@ -68,7 +75,7 @@ function bind(w,seat,view,send){
  on(w,'pointerrawupdate',e=>{if(e.isTrusted)e.stopImmediatePropagation()},true);
  on(w,'wheel',e=>{
    if(!e.isTrusted)return;
-   const p=['w',seat,e.clientX,e.clientY,clamp(e.deltaX,-2400,2400),clamp(e.deltaY,-2400,2400)];
+   const p=['w',seat,xWire(e.clientX),yWire(e.clientY),clamp(e.deltaX,-2400,2400),clamp(e.deltaY,-2400,2400)];
    if(valid(p)){send(p);e.stopImmediatePropagation()}
  },true);
  // Native sliders/scroll containers still behave locally. Replicate their values.
@@ -135,7 +142,8 @@ function bind(w,seat,view,send){
   }catch{}
  }
  function deliver(p,time){
-  const [op,s,t,index,x,y,type,buttons,primary,button]=p;
+  const [op,s,t,index,u,v,type,buttons,primary,button]=p;
+  const x=op==='p'?u*rx:u,y=op==='p'?v*ry:v;
   const init={bubbles:true,cancelable:true,composed:true,view:w};
   if(op==='p'){
    const pid=id(s,index),before=lastPoint.get(pid),target=captures.get(pid)||hit(x,y);
@@ -152,7 +160,7 @@ function bind(w,seat,view,send){
    const key=t==='Space'?' ':t.startsWith('Key')?(y?t.slice(3):t.slice(3).toLowerCase()):t.startsWith('Digit')?t.slice(5):t;
    dispatch(doc.body,new w.KeyboardEvent(index?'keydown':'keyup',{...init,key,code:t,repeat:!!x,shiftKey:!!y}),time);
   }else if(op==='w'){
-   dispatch(hit(t,index),new w.WheelEvent('wheel',{...init,clientX:t,clientY:index,deltaX:x,deltaY:y}),time);
+   dispatch(hit(t*rx,index*ry),new w.WheelEvent('wheel',{...init,clientX:t*rx,clientY:index*ry,deltaX:x,deltaY:y}),time);
   }else if(op==='g'){
    const change=pads[s].length!==t.length;
    pads[s]=t;

@@ -2,7 +2,6 @@
    menu and game modes. Only timed inputs travel between the two seats. */
 (function(){
 'use strict';
-const width=1920,height=540,half=width/2;
 const slots={
  tofu:['tofu-battle.3'],classic:['knife-tender.2'],wind:['windvale-1-*'],
  dash:['twindash.duet.3','twindash.duet.1'],lite:['twindash.duet.3','twindash.duet.1'],
@@ -45,20 +44,58 @@ function storage(k,entries,seat){
   removeItem(n){if(!permitted(k,n))return;live.delete(n);if(!seat)localStorage.removeItem(n)}
  };
 }
-function fit(box,f,seat){
+// Exchange just the aspect of one seat. Both simulation clients must start
+// with the same viewport, including when Android reserves different bars.
+const designHeight=540,basePane=960,minPane=850,maxPane=1480;
+const validPane=n=>Number.isInteger(n)&&n>=minPane&&n<=maxPane;
+function paneWidth(){
+ const page=document.documentElement,view=window.visualViewport;
+ const visible=view&&Math.abs(view.scale-1)<.01;
+ const width=visible?view.width:page.clientWidth,height=visible?view.height:window.innerHeight;
+ if(!(width>0&&height>0))return basePane;
+ return Math.max(minPane,Math.min(maxPane,Math.round(designHeight*width/height)));
+}
+function sharedPane(other){
+ // A previously loaded version only understands 1920x540 input packets.
+ if(!validPane(other))return basePane;
+ // The geometric mean balances the proportional difference of unlike panels.
+ return Math.round(Math.sqrt(paneWidth()*other));
+}
+function fit(box,f,seat,mode,pane){
+ const joined=mode==='wide'||mode==='station';
+ const part=joined&&validPane(pane)?pane:basePane;
+ const half=joined&&seat===1;
+ // The arcade already draws one 960x540 panel per client. The station and
+ // panorama render one continuous world. Keep the frame and its input space
+ // stable until the next launch, even if the toolbar or OS changes height.
+ f.dataset.pane=seat?'right':'left';
+ f.dataset.fit=mode;
+ const style=f.style;
+ style.position='absolute';
+ style.transformOrigin='0 0';
+ style.width=(joined?2*part:part)+'px';
+ style.height=designHeight+'px';
+ style.left=half?'-100%':'0';
+ style.top='0';
+ let lastW=0,lastH=0;
  function layout(){
-  const w=box.clientWidth,h=box.clientHeight;
-  if(!w||!h)return;
-  const s=Math.min(w/half,h/height);
-  f.style.width=width+'px';f.style.height=height+'px';
-  // Clip at the physical seam even if the screen has a different aspect ratio.
-  f.style.cssText+=';position:absolute;top:0;left:0;transform-origin:0 0;transform:translate('+
-   ((seat?0:w)-half*s)+'px,'+((h-height*s)/2)+'px) scale('+s+');clip-path:inset(0 '+(seat?'0 0 50%':'50% 0 0')+');';
-  f.dataset.pane=seat?'right':'left';
+   const {width:w,height:h}=box.getBoundingClientRect();
+   if(!(w>0&&h>0)||w===lastW&&h===lastH)return;
+   lastW=w;lastH=h;
+   // The holder clips at the seam. A single contain scale would leave unused
+   // strips at the outside edges or above and below the playing area.
+   style.transform='scale('+(w/part)+','+(h/designHeight)+')';
  }
- const observer=new ResizeObserver(layout);
- observer.observe(box);layout();
- return ()=>observer.disconnect();
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
+ observer?.observe(box);
+ const watch=[[window,'resize'],[window,'orientationchange'],[window.visualViewport,'resize'],
+  [document,'fullscreenchange'],[document,'webkitfullscreenchange']];
+ for(const [target,type]of watch)target?.addEventListener(type,layout);
+ layout();
+ return ()=>{
+  observer?.disconnect();
+  for(const [target,type]of watch)target?.removeEventListener(type,layout);
+ };
 }
 function install(w,device,{k,seat,seed,saved,ready,error}){
  const doc=w.document,real=w.performance.now.bind(w.performance);
@@ -141,11 +178,14 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
  w.cancelAnimationFrame=n=>pending.delete(n);
  // Keep fullscreen controls within the paired viewport. Promoting a single
  // iframe to fullscreen would reveal the entire 32:9 canvas in one seat.
+ let inputSeat=-1;
  function fullscreen(){
-   if(!seat)device.fullscreen();
+   // A replay is delivered on both browsers. Only the seat where the player
+   // actually tapped is allowed to request browser fullscreen.
+   if(inputSeat===seat||inputSeat===-1&&w.navigator.userActivation?.isActive)device.fullscreen();
    return Promise.resolve();
  }
- if(w.Element.prototype.requestFullscreen)w.Element.prototype.requestFullscreen=fullscreen;
+ w.Element.prototype.requestFullscreen=fullscreen;
  if(w.Element.prototype.webkitRequestFullscreen)w.Element.prototype.webkitRequestFullscreen=fullscreen;
  // A blur of the iframe (toolbar or the other window) is not an instruction
  // to pause just one game. Backgrounding either tab holds the shared clock.
@@ -197,7 +237,10 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
   tick++;clock+=dt;
   if(music)device.audioBeat=beat;
   random=(seed^Math.imul(tick,0x9e3779b1))>>>0;
-  for(const event of events)controls.deliver(event,clock);
+  for(const event of events){
+    inputSeat=event[1];
+    try{controls.deliver(event,clock)}finally{inputSeat=-1}
+  }
   return execute();
  }
  function drive(now){
@@ -289,5 +332,5 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
     if(channel)channel.onmessage=null;
  };
 }
-window.TwinPanorama=Object.freeze({install,fit,snapshot});
+window.TwinPanorama=Object.freeze({install,fit,snapshot,paneWidth,sharedPane,validPane});
 })();

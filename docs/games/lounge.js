@@ -6,8 +6,8 @@ const W=window.TwinWire,q=s=>document.querySelector(s),id=k=>document.getElement
 const open=id('connect-lobby'),panel=id('linker'),pin=id('pin'),action=id('link-now');
 const stage=id('theater'),holder=id('playing'),waiting=id('stage-wait'),tip=id('session-tip');
 const local=document.documentElement.dataset.edition==='local';
-const byKey=new Map(games.map(g=>[g.k,g]));
-const route=new Map(games.map(g=>[g.k,new URL(g.url,location.href)]));
+const byKey=new Map(linkedTitles.map(g=>[g.k,g]));
+const route=new Map(linkedTitles.map(g=>[g.k,new URL(g.url,location.href)]));
 for(const [key,name] of [['duet','理想 Vibe-2'],['steady','稳稳地接住你']]){
   byKey.set(key,{...byKey.get('music'),k:key,name,mode:'film',room:key});
   route.set(key,new URL(key+'/',route.get('music')));
@@ -54,7 +54,7 @@ function vehicle(source,id){
 }
 chooser.onclick=edit;
 editor.addEventListener('close',()=>{if(!editor.open)editor.replaceChildren()});
-let target=games.find(g=>g.k===search.get('game'))?.k||'',peerLow=false;
+let target=linkedTitles.find(g=>g.k===search.get('game'))?.k||'',peerLow=false;
 const low=()=>N5Display.low||peerLow;
 function profile(){
  for(const b of document.querySelectorAll('[data-perf]'))b.setAttribute('aria-pressed',String(b.dataset.perf===N5Display.pref));
@@ -187,7 +187,7 @@ function dial(){
       wire=c;state='greeting';
       if(!seat){
         if(!restoring)ticket=W.token();
-        sent(['welcome',ticket,code,[target,N5Display.low,N5Display.vehicle.id]]);
+        sent(['welcome',ticket,code,[target,N5Display.low,N5Display.vehicle.id,localPane()]]);
       }
       setTimeout(()=>{if(attempt===gen&&state==='greeting')drop('版本不一致，请两边刷新后重试。',true)},8500);
     },
@@ -200,8 +200,19 @@ function dial(){
   });
   if(restoring)setTimeout(()=>{if(attempt===gen&&!ready())drop('未能恢复连接。请两边重新配对。',true)},Math.max(1000,56000-(Date.now()-started)));
 }
+let peerPane=0,lastSentPane=0;
+function localPane(){return TwinPanorama.paneWidth()}
+function dimensions(){
+ if(!ready())return;
+ const pane=localPane();
+ if(pane!==lastSentPane&&sent(['pane',pane]))lastSentPane=pane;
+}
+window.addEventListener('resize',dimensions);
+window.visualViewport?.addEventListener('resize',dimensions);
 function joined(data){
-  const remote=Array.isArray(data)&&games.some(g=>g.k===data[0])?data[0]:'';
+  peerPane=Array.isArray(data)&&TwinPanorama.validPane(data[3])?data[3]:0;
+  lastSentPane=localPane();
+  const remote=Array.isArray(data)&&linkedTitles.some(g=>g.k===data[0])?data[0]:'';
   peerLow=Array.isArray(data)&&data[1]===true;
   const conflict=!!target&&!!remote&&remote!==target;
   const next=conflict?'':target||remote;
@@ -226,11 +237,12 @@ function packet(m){
     if(seat&&op==='welcome'&&W.validToken(n)&&(!restoring||n===ticket)&&v===code){
       const owner=Array.isArray(p)&&cars.get(p[2]);
       if((owner?.screen==='twin'||owner?.best)&&N5Display.vehicle.id!==owner.id)N5Display.choose(owner.id,true);
-      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low,N5Display.vehicle.id]]);joined(p);
+      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low,N5Display.vehicle.id,localPane()]]);joined(p);
     }else if(!seat&&op==='welcome-ok'&&n===ticket)joined(v);
     return;
   }
   if(!ready())return;
+  if(op==='pane'){if(TwinPanorama.validPane(n))peerPane=n;return}
   if(op==='refresh'){restore();return}
   if((op==='car-request'&&!seat||op==='car'&&seat)&&!game&&cars.get(n)&&cars.get(n).screen!=='wide'){
     if(!seat)sent(['car',n]);
@@ -276,7 +288,7 @@ function request(key){
 function dispatch(key,retry=false){
   const n=round+1;
   const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low(),retry,
-    car:N5Display.vehicle.id,full:N5Display.pref==='full'};
+    car:N5Display.vehicle.id,full:N5Display.pref==='full',pane:TwinPanorama.sharedPane(peerPane)};
   if(sent(['launch',n,key,p]))loadTitle(key,n,p);
 }
 function home(){
@@ -292,6 +304,7 @@ function unload(back){
   try{a.unfit?.()}catch{}
   holder.replaceChildren();a.start=null;a.channel=null;
   if(!back)return;
+  leaveScreen();
   stage.hidden=true;document.documentElement.classList.remove('in-show');
   id('root').inert=false;q('.ribbon').hidden=false;id('reveal').hidden=true;
   if(isHistory&&history.state?.n5stage){quiet=true;history.back()}
@@ -335,7 +348,7 @@ function run(a){
     if(init?.catch)init.catch(()=>failed(a,'双屏启动失败，请重试。'));
     if(game!==a||a.problem)return;
     waiting.hidden=true;
-    a.frame?.focus({preventScroll:true});
+    ribbon(true);
   }catch(err){failed(a,'双屏启动失败，请重试。')}
 }
 function register(source,name,fn){
@@ -364,7 +377,7 @@ function init(source,k,device){
 }
 window.Never5andLounge=Object.freeze({register,seatOf,init,vehicle,
  pad:(source,yes)=>{if(game?.frame?.contentWindow===source&&ready())id('pad-help').hidden=!yes},
- fullscreen:source=>{if(game?.frame?.contentWindow===source&&ready())maximize()},
+ fullscreen:source=>game?.frame?.contentWindow===source&&ready()?localFullscreen():Promise.resolve(),
  settings:source=>{if(game?.frame?.contentWindow===source&&ready())settings()}});
 function loadTitle(key,n,config){
   if(!ready())return;
@@ -383,8 +396,9 @@ function loadTitle(key,n,config){
   id('root').inert=true;stage.hidden=false;document.documentElement.classList.add('in-show');
   id('seat-badge').querySelector('span').textContent=sideText()+(config.low?' · 流畅':' · 已联动');
   id('game-title').textContent=g.name;
+  stage.dataset.entry=key;stage.dataset.side=seat?'right':'left';
   id('pad-help').hidden=true;
-  q('.ribbon').hidden=false;id('reveal').hidden=true;
+  ribbon(false);
   id('stage-cover').src=g.thumb;id('wait-name').textContent=g.name;
   id('wait-note').textContent='正在为两块屏幕加载…';
   waiting.hidden=false;id('retry-title').hidden=true;
@@ -403,6 +417,23 @@ function loadTitle(key,n,config){
     if(w.location.href==='about:blank')return;
     if(w.location.pathname!==u.pathname){failed(a,'已离开当前游戏，请返回大厅。');return}
     if(!doc.body||doc.title.includes('Page not found')){failed(a,'游戏页面暂时不可用，请重试。');return}
+    localScreenButtons(w,g.mode);
+    if(g.k==='wind'||g.mode==='station'){
+      const style=doc.createElement('style');
+      // Leave a clear centre gap so the start button and the song labels
+      // each stay on a single physical display.
+      style.textContent=g.k==='wind'?
+        '#lobby:not(.pairmode) .lobbyCenter,#lobby:not(.pairmode) .titleArea,#lobby .choice{left:31%}':
+        'main h1{right:calc(var(--size)*.84)}';
+      doc.head.appendChild(style);
+    }
+    if(g.mode==='film'){
+      // Use the player's full-height layout. Its normal 16:9 aperture is
+      // otherwise aligned to the seam with an empty strip on each outside.
+      const style=doc.createElement('style');
+      style.textContent='body.immersive #stage #aperture{width:100%!important;height:100%!important;aspect-ratio:auto}';
+      doc.head.appendChild(style);
+    }
     if(g.mode==='station'||g.mode==='film'){
       doc.addEventListener('click',e=>{
         const t=e.target.closest?.('a[data-single],a#songs');
@@ -426,11 +457,11 @@ function loadTitle(key,n,config){
     }
   });
   u.searchParams.set('hall','2');
-  u.searchParams.set('v','cars6');
+  u.searchParams.set('v','room7');
   u.searchParams.set('perf',config.low?'8155':config.full?'full':'auto');
   const car=cars.get(config.car);
   f.src=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id).href;holder.replaceChildren(f);
-  if(['wide','station'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat);
+  if(['wide','station','native'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat,g.mode,config.pane);
 }
 function solo(key){
  const u=new URL(route.get(key==='dash'&&N5Display.low?'lite':key));
@@ -478,16 +509,73 @@ id('pad-help').onclick=()=>{
 };
 id('back-pair').onclick=id('lobby-return').onclick=home;
 id('retry-title').onclick=()=>{if(game)request(game.g.k)};
-function ribbon(hide){
- q('.ribbon').hidden=hide;id('reveal').hidden=!hide;
- game?.frame?.focus({preventScroll:true});
+// The full browser window belongs to one local user gesture. The peer may
+// hide or show its toolbar but cannot put this browser into system fullscreen.
+const nativeButton=id('browser-full');
+const fullscreenRoot=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const owner=()=>fullscreenRoot()===document.documentElement;
+let fullBusy=false;
+function updateFull(){
+ const active=owner();
+ const title=active?'退出全屏':'本屏全屏';
+ nativeButton.setAttribute('aria-label',title);
+ nativeButton.setAttribute('aria-pressed',String(active));
+ nativeButton.title=title;
+ nativeButton.querySelector('span').textContent=title;
 }
-function maximize(){
+function ribbon(hide){
+ q('.ribbon').hidden=hide;
+ id('reveal').hidden=!hide;
+ if(game?.live&&!panel.open)game.frame?.focus({preventScroll:true});
+}
+function toggleTools(){
  const hide=!q('.ribbon').hidden;
  if(game?.live)sent(['ribbon',round,hide]);
  ribbon(hide);
 }
-id('maximize').onclick=id('reveal').onclick=maximize;
+function leaveScreen(){
+ const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ if(!owner()||!exit)return;
+ try{return exit.call(document)?.catch?.(()=>{})}catch{}
+}
+async function localFullscreen(){
+ if(!game||fullBusy)return;
+ const current=game;
+ fullBusy=true;
+ try{
+  if(owner()){
+   await leaveScreen();
+   return;
+  }
+  ribbon(true);
+  const root=document.documentElement;
+  const expand=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(!expand)throw Error('unsupported');
+  if(root.requestFullscreen)await expand.call(root,{navigationUI:'hide'});
+  else await expand.call(root);
+  if(!game)leaveScreen();
+ }catch{
+  if(game===current&&!current.problem)toast('已铺满本屏，系统栏由车机浏览器控制。',2600);
+ }finally{
+  fullBusy=false;
+  updateFull();
+ }
+}
+// Route a child game's fullscreen button to the parent. Promoting the iframe
+// itself would expose both halves, or hide the only way back to the lobby.
+function localScreenButtons(w,mode){
+ if(mode==='wide'||!w.Element)return;
+ const go=()=>window.Never5andLounge.fullscreen(w);
+ w.Element.prototype.requestFullscreen=go;
+ if(w.Element.prototype.webkitRequestFullscreen)w.Element.prototype.webkitRequestFullscreen=go;
+}
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
+ updateFull();
+ if(!game&&owner())leaveScreen();
+});
+nativeButton.onclick=localFullscreen;
+id('maximize').onclick=id('reveal').onclick=toggleTools;
+updateFull();
 panel.addEventListener('close',()=>{if(game?.live)game.frame?.focus({preventScroll:true})});
 document.addEventListener('keydown',e=>{
   if(!panel.open||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;

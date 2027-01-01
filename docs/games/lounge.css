@@ -173,3 +173,47 @@ html:has(#car-editor[open]){overflow:hidden}
  #linker{max-width:46vw;margin-left:52vw;margin-right:auto}
 }
 @media(min-width:2300px) and (min-aspect-ratio:12/5){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* The game fills the browser's drawable area. Keep the toolbar in reach
+   without reserving a band while playing. */
+#theater{width:100%;height:100%;height:100dvh}
+#playing{flex:1 1 auto;min-width:0;isolation:isolate;overflow:hidden}
+#playing iframe{max-width:none;max-height:none;padding:0;margin:0}
+.in-show #theater{touch-action:manipulation}
+#reveal{top:env(safe-area-inset-top,0px);width:66px;height:44px;border:0;background:transparent;align-items:flex-start;opacity:.78;touch-action:manipulation}
+#reveal svg{width:54px;height:24px;color:#fff;padding:0 12px 2px;background:#0c183aa8;border-radius:0 0 15px 15px}
+#reveal:focus-visible,#reveal:hover{opacity:1}
+#reveal:focus-visible svg,#reveal:hover svg{background:#162647}
+.ribbon{grid-template-columns:auto minmax(0,1fr) auto;justify-items:center;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));gap:10px}
+.ribbon button{min-width:44px;min-height:44px;white-space:nowrap;touch-action:manipulation}
+#game-title{max-width:100%}
+#browser-full{color:#ebf3ff;background:#24457b}
+#browser-full:hover{background:#325d9f}
+#browser-full svg{width:19px;height:19px}
+#maximize svg{width:22px;height:22px}
+@media(max-width:740px){
+ .ribbon{gap:4px}
+ .bar-right{gap:3px}
+ .ribbon button{padding:4px 7px;gap:4px;font-size:14px}
+ #seat-badge span{max-width:2.4em;overflow:hidden}
+}
+@media(max-width:554px){
+ #game-title{font-size:0;visibility:hidden}
+ #browser-full span{display:none}
+ #seat-badge span{max-width:2em}
+}
+@media(max-width:386px){
+ .ribbon{gap:0}
+ .ribbon button{padding:4px;gap:2px}
+ #seat-badge i{display:none}
+ #lobby-return svg{display:none}
+ .bar-right{gap:0}
+}
+
+#theater[data-entry="duet"] #reveal,#theater[data-entry="steady"] #reveal{left:27%}
+#theater[data-side="right"][data-entry="five"] #reveal,
+#theater[data-side="right"][data-entry="valley"] #reveal,
+#theater[data-side="right"][data-entry="fiveintro"] #reveal{left:31%}
+#theater[data-side="left"][data-entry="howl"] #reveal{left:76%}
+#theater[data-side="right"][data-entry="howl"] #reveal{left:32%}
+#theater[data-side="left"][data-entry="road"] #reveal{left:67%}
+#theater[data-entry="music"] #reveal{left:54%}
