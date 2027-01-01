@@ -92,6 +92,30 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
   };
   device.songError=()=>error('未能在两屏同时加载歌曲，请重新载入。');
  }
+ const gate=['forest','road','oldroad'].includes(k);
+ let scene=null,peerScene=0,sceneTimer=0;
+ function finishScene(matched){
+   clearTimeout(sceneTimer);
+   const current=scene;scene=null;
+   if(current)current.resolve(matched);
+ }
+ if(gate){
+   device.sceneError=()=>error('场景加载失败，请检查网络后重新载入。');
+   device.waitScene=id=>{
+     if(dead||!channel?.active)return Promise.resolve(false);
+     if(scene)finishScene(false);
+     return new Promise(resolve=>{
+       scene={id,resolve};
+       if(seat)channel.send(['scene',id]);
+       sceneTimer=setTimeout(()=>{
+         if(!dead&&scene?.id===id){
+           finishScene(false);
+           error('场景同步超时，请检查另一屏后重试。');
+         }
+       },65000);
+     });
+   };
+ }
  w.addEventListener('n5profile',()=>{
   if(!dead&&device.low&&!soft){
     window.N5Display.adapt();
@@ -104,6 +128,10 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
    random=(Math.imul(random,1664525)+1013904223)>>>0;
    return random/4294967296;
  };
+ // Some engines save Math.random in a local variable while the script
+ // is parsed, or pass it as a default argument to their shuffler. Set
+ // the game frame's PRNG before those scripts, never the lobby's.
+ w.Math.random=device.roll;
  const view=Object.freeze({get frame(){return tick},get seat(){return seat},get time(){return clock},
    get pending(){return pending.size},get shared(){return channel?.path==='同机直连'},
    get paused(){return !focus||!remoteFocus},get live(){return !!channel?.active&&!dead}});
@@ -193,6 +221,11 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
    if(!cue.current())clearCue();
    else if(otherCue===cue.id&&channel.send(['song',cue.id]))startCue(cue.id);
   }
+  // Resolve both asynchronous vehicle/level loads between the same two
+  // simulation ticks, even if one device took longer to decode its models.
+  if(gate&&scene&&peerScene===scene.id&&channel.send(['scene',peerScene])){
+    peerScene=0;finishScene(true);return;
+  }
   const events=waiting.splice(0,64);
   if(stalled){stalled=false;lastReply=now}
   const msg=['t',tick+1,dt,events];
@@ -205,6 +238,11 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
   if(op==='eco'){slowPeer=true;device.adapt();return}
   if(op==='song'&&music&&Number.isSafeInteger(n)&&n>=0){
     if(seat)startCue(n);else otherCue=n;
+    return;
+  }
+  if(op==='scene'&&gate&&Number.isSafeInteger(n)&&n>0){
+    if(seat){if(scene?.id===n)finishScene(true)}
+    else peerScene=n;
     return;
   }
   if(op==='v'&&typeof n==='boolean'){
@@ -245,7 +283,7 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
  }
  ref=raf(boot);
  return ()=>{
-    dead=true;caf(ref);pending.clear();waiting.length=0;clearCue();
+    dead=true;caf(ref);pending.clear();waiting.length=0;clearCue();finishScene(false);
     document.removeEventListener('visibilitychange',visibility);
     controls.destroy();
     if(channel)channel.onmessage=null;
