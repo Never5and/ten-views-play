@@ -142,3 +142,34 @@ html[data-rendering=eco] .cover img{transition:none}
  .digits button{height:32px;min-height:30px}
  #pair-status{margin:2px 0;min-height:17px}
 }
+#choose-car{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:7px 12px;border:1px solid #bec9e0;border-radius:12px;background:#fff;color:#1f3e8d;font:700 15px/1.25 "Microsoft YaHei UI",sans-serif;letter-spacing:0;white-space:nowrap}
+#choose-car:hover{background:#edf2ff}
+#choose-car .icon:first-child{width:24px;height:24px}
+#car-editor{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;margin:0;background:#f3f6f9;border-radius:0;overflow:hidden}
+#car-editor iframe{width:100%;height:100%;border:none;display:block}
+html:has(#car-editor[open]){overflow:hidden}
+@media(max-width:700px){
+ header{flex-wrap:wrap;gap:10px;padding-bottom:12px}
+ header .brand{margin-left:auto;display:flex}
+ #choose-car{font-size:14px;min-height:42px;padding:6px 9px;gap:4px}
+}
+@media(max-width:620px){
+ header .brand{width:100%;justify-content:space-between}
+ header .ls-menu-credit{width:205px;max-width:65vw}
+}
+@media(max-width:363px){
+ #choose-car{padding:6px 8px;font-size:13px}
+ #choose-car .icon:first-child{display:none}
+}
+/* Keep the seam in the gap between two cards, including on 6K displays. */
+#root{padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:max(28px,env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+@media (min-width:900px) and (min-aspect-ratio:12/5){
+ #root{width:94%;max-width:162em}
+ .grid{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:clamp(22px,1.45vw,72px)}
+ nav{align-items:flex-start}
+ .filters{max-width:48.6%}
+ .filters button{min-height:44px}
+ .preview{width:min(45vw,960px);margin-left:52vw;margin-right:auto}
+ #linker{max-width:46vw;margin-left:52vw;margin-right:auto}
+}
+@media(min-width:2300px) and (min-aspect-ratio:12/5){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}

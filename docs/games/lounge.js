@@ -14,11 +14,51 @@ for(const [key,name] of [['duet','理想 Vibe-2'],['steady','稳稳地接住你'
 }
 const pinKey='n5.twin-session.v2';
 const search=new URLSearchParams(location.search);
+const cars=N5Cars,editor=id('car-editor'),chooser=id('choose-car');
+function carLabel(){
+ const v=N5Display.vehicle;
+ chooser.querySelector('span').textContent=v.family||v.best?v.title:'选择设备';
+ chooser.title=v.family?'理想 '+v.title+' · '+v.layout+'，点击更换车型':v.best?v.title+' · 最佳画质，点击更换设备':'更换设备';
+ chooser.setAttribute('aria-label',chooser.title);
+ open.hidden=N5Display.wide&&state==='idle';
+}
+function edit(){
+ if(game||state!=='idle'&&!ready())return settings();
+ const f=document.createElement('iframe'),u=new URL('index.html',location.href);
+ u.searchParams.set('choose','1');u.searchParams.set('editor','1');
+ u.searchParams.set('vehicle',N5Display.vehicle.id);
+ if(ready())u.searchParams.set('linked','1');
+ f.title='选择设备';f.src=u.href;
+ editor.replaceChildren(f);editor.showModal();
+}
+function swap(id,temporary=false){
+ if(!cars.get(id)||game)return;
+ if(editor.open)editor.close();
+ N5Display.choose(id,temporary);
+ const u=new URL(location.href);
+ u.searchParams.delete('perf');u.searchParams.delete('vehicle');u.searchParams.delete('seat');
+ if(cars.read(true)?.id!==id)u.searchParams.set('vehicle',id);
+ history.replaceState(history.state,'',u);
+ manage();
+}
+function vehicle(source,id){
+ if(!editor.open||editor.firstElementChild?.contentWindow!==source)return;
+ editor.close();
+ const record=cars.get(id);
+ if(game||!record)return;
+ if(ready()&&record.screen==='wide')drop();
+ if(ready()&&seat){sent(['car-request',id]);return}
+ if(ready())sent(['car',id]);
+ swap(id);
+ if(!ready()&&target&&!N5Display.wide)settings();
+}
+chooser.onclick=edit;
+editor.addEventListener('close',()=>{if(!editor.open)editor.replaceChildren()});
 let target=games.find(g=>g.k===search.get('game'))?.k||'',peerLow=false;
 const low=()=>N5Display.low||peerLow;
 function profile(){
  for(const b of document.querySelectorAll('[data-perf]'))b.setAttribute('aria-pressed',String(b.dataset.perf===N5Display.pref));
- id('render-note').textContent=game?'下次打开游戏生效':low()?(peerLow&&!N5Display.low?'另一屏已开启流畅':'流畅 · 30 帧目标'):'跟随游戏画质';
+ id('render-note').textContent=game?'下次打开游戏生效':low()?(peerLow&&!N5Display.low?'另一屏已开启流畅':'流畅 · 30 帧目标'):N5Display.best?'最佳画质':N5Display.balanced?'均衡画质':N5Display.tier===8797?'高清画质':'跟随游戏画质';
 }
 id('profiles').onclick=e=>{
  const b=e.target.closest('[data-perf]');if(!b)return;
@@ -32,7 +72,7 @@ window.addEventListener('n5profile',()=>{
  if(ready())sent(['profile',N5Display.low]);
 });
 const sideText=()=>seat?'右屏':'左屏';
-let state='idle',seat=0,code='',ticket='',attempt=0,wire=null,restoring=false,started=0;
+let state='idle',seat=search.get('seat')==='right'?1:0,code='',ticket='',attempt=0,wire=null,restoring=false,started=0;
 let game=null,round=0,returnFocus=null,backLive=false,quiet=false,tipTimer=0,restoreTimer=0;
 let interrupted='';
 let nextCode=W.pin(),rightCode='',isHistory=false;
@@ -50,12 +90,14 @@ function remember(){
 }
 function forget(){try{sessionStorage.removeItem(pinKey)}catch{}}
 function bare(){
+  carLabel();
   open.dataset.state=ready()?'paired':state==='idle'?'idle':'waiting';
   const label=ready()?'已联动 · '+sideText():state==='idle'?'双联屏':restoring?'恢复中':'正在配对';
   open.querySelector('span').textContent=label;
   open.title=ready()?'管理双联屏连接':'双联屏';
   open.setAttribute('aria-label',open.title+(ready()?'，'+sideText():''));
   id('shelf-guide').textContent=ready()?'两块屏已联动。点任意封面一起进入，返回大厅后可以直接换游戏。':
+    N5Display.wide?'大连屏已适配。点封面打开游戏，无需配对。':
     (state==='idle'?'点封面直接打开，或先连双屏，换游戏不用再配对。':'正在等待另一屏。点右上角查看连接。');
   document.documentElement.classList.toggle('paired',!!ready());
 }
@@ -145,7 +187,7 @@ function dial(){
       wire=c;state='greeting';
       if(!seat){
         if(!restoring)ticket=W.token();
-        sent(['welcome',ticket,code,[target,N5Display.low]]);
+        sent(['welcome',ticket,code,[target,N5Display.low,N5Display.vehicle.id]]);
       }
       setTimeout(()=>{if(attempt===gen&&state==='greeting')drop('版本不一致，请两边刷新后重试。',true)},8500);
     },
@@ -166,7 +208,8 @@ function joined(data){
   target='';
   const again=restoring;restoring=false;state='paired';round=0;
   if(search.has('dual')||search.has('game')){
-    const u=new URL(location.href);u.searchParams.delete('dual');u.searchParams.delete('game');
+    const u=new URL(location.href);u.searchParams.delete('dual');u.searchParams.delete('game');u.searchParams.delete('seat');u.searchParams.delete('vehicle');
+    if(cars.read(true)?.id!==N5Display.vehicle.id)u.searchParams.set('vehicle',N5Display.vehicle.id);
     history.replaceState(history.state,'',u);
   }
   clearTimeout(restoreTimer);remember();manage();
@@ -181,12 +224,20 @@ function packet(m){
   const [op,n,v,p]=m;
   if(state==='greeting'){
     if(seat&&op==='welcome'&&W.validToken(n)&&(!restoring||n===ticket)&&v===code){
-      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low]]);joined(p);
+      const owner=Array.isArray(p)&&cars.get(p[2]);
+      if((owner?.screen==='twin'||owner?.best)&&N5Display.vehicle.id!==owner.id)N5Display.choose(owner.id,true);
+      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low,N5Display.vehicle.id]]);joined(p);
     }else if(!seat&&op==='welcome-ok'&&n===ticket)joined(v);
     return;
   }
   if(!ready())return;
   if(op==='refresh'){restore();return}
+  if((op==='car-request'&&!seat||op==='car'&&seat)&&!game&&cars.get(n)&&cars.get(n).screen!=='wide'){
+    if(!seat)sent(['car',n]);
+    swap(n,!!seat);
+    toast('已同步设备 · '+N5Display.vehicle.title);
+    return;
+  }
   if(op==='profile'&&typeof n==='boolean'){
    peerLow=n;profile();
    return;
@@ -224,7 +275,8 @@ function request(key){
 }
 function dispatch(key,retry=false){
   const n=round+1;
-  const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low(),retry};
+  const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low(),retry,
+    car:N5Display.vehicle.id,full:N5Display.pref==='full'};
   if(sent(['launch',n,key,p]))loadTitle(key,n,p);
 }
 function home(){
@@ -310,7 +362,7 @@ function init(source,k,device){
    ready:fn=>register(source,a.g.room,fn),error:msg=>failed(a,msg)});
  return true;
 }
-window.Never5andLounge=Object.freeze({register,seatOf,init,
+window.Never5andLounge=Object.freeze({register,seatOf,init,vehicle,
  pad:(source,yes)=>{if(game?.frame?.contentWindow===source&&ready())id('pad-help').hidden=!yes},
  fullscreen:source=>{if(game?.frame?.contentWindow===source&&ready())maximize()},
  settings:source=>{if(game?.frame?.contentWindow===source&&ready())settings()}});
@@ -318,6 +370,7 @@ function loadTitle(key,n,config){
   if(!ready())return;
   const g=byKey.get(key),u=new URL(route.get(key==='dash'&&config.low?'lite':key));
   if(!g||u.origin!==location.origin)return;
+  if(editor.open)editor.close();
   if(panel.open)panel.close();
   if(id('preview').open)id('preview').close();
   tip.hidden=true;
@@ -373,10 +426,18 @@ function loadTitle(key,n,config){
     }
   });
   u.searchParams.set('hall','2');
-  u.searchParams.set('v','panorama3');
-  if(config.low)u.searchParams.set('perf','8155');
-  f.src=u.href;holder.replaceChildren(f);
+  u.searchParams.set('v','cars6');
+  u.searchParams.set('perf',config.low?'8155':config.full?'full':'auto');
+  const car=cars.get(config.car);
+  f.src=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id).href;holder.replaceChildren(f);
   if(['wide','station'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat);
+}
+function solo(key){
+ const u=new URL(route.get(key==='dash'&&N5Display.low?'lite':key));
+ u.searchParams.set('vehicle',N5Display.vehicle.id);
+ if(N5Display.pref!=='auto'||N5Display.low&&!N5Display.vehicle.chip)
+  u.searchParams.set('perf',N5Display.low?'8155':N5Display.pref);
+ return u.href;
 }
 function selectLink(e){
   const target=e.target.closest?.('a[href]');
@@ -386,11 +447,7 @@ function selectLink(e){
   if(!key)return;
   if(!ready()){
     if(state!=='idle'){e.preventDefault();settings()}
-    else if(N5Display.low||N5Display.pref==='full'){
-      const u=new URL(route.get(key==='dash'&&N5Display.low?'lite':key));
-      u.searchParams.set('perf',N5Display.low?'8155':'full');
-      target.href=u.href;
-    }else target.href=route.get(key).href;
+    else target.href=solo(key);
     return;
   }
   e.preventDefault();e.stopImmediatePropagation();request(key);
@@ -462,5 +519,8 @@ addEventListener('pageshow',e=>{if(e.persisted&&state==='idle'){bare();restoreTa
 setInterval(remember,30000);
 if(history.state?.n5stage)history.replaceState(null,'',location.href);
 manage();
-if(!restoreTab()&&new URLSearchParams(location.search).has('dual'))settings();
+if(N5Display.wide)forget();
+if((N5Display.wide||!restoreTab())&&target&&(N5Display.wide||search.get('open')==='1')){
+ location.replace(solo(target));
+}else if(state==='idle'&&search.has('dual')&&!N5Display.wide)settings();
 })();

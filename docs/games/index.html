@@ -1,194 +1,466 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-entry="shelf">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f8f6ef">
 <meta name="referrer" content="no-referrer">
-<title>拉少年下水 · 双联屏游戏厅</title>
-<style>
-*{box-sizing:border-box}html{--ink:#172342;--blue:#274aff;--grey:#555f77;--white:#fffefa;background:#f8f6ef;color:var(--ink);font:500 16px/1.5 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}body,h1,h2,h3,p{margin:0}
-a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}button{border:none;background:none;cursor:pointer;padding:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #137fc6;outline-offset:4px}
-[hidden]{display:none!important}svg{display:block}button svg,.icon{width:1.28em;height:1.28em;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
-#root{width:min(94%,1620px);margin:auto;padding:26px 0 35px}header,nav,.heading,.tools,.line,footer,.brand,.actions,.row,.head{display:flex;align-items:center;gap:14px}
-header,.heading,nav,.line,footer,.head{justify-content:space-between}
-header{padding-bottom:19px;border-bottom:1px solid #d6d5cd}.ls-menu-credit{width:clamp(230px,23vw,333px);height:auto;pointer-events:none}.brand{font:800 14px/1.2 Arial,sans-serif;letter-spacing:2px;gap:10px;color:var(--blue)}.pad{width:32px;height:24px}
-.heading{align-items:flex-end;padding:24px 0 20px;flex-wrap:wrap}.heading h1{font-size:clamp(40px,4.2vw,66px);font-weight:900;letter-spacing:-.055em;line-height:1.15}.heading h1 i{display:inline-block;color:#ff683d;font:900 .47em Arial;vertical-align:top;margin:4px 0 0 13px;letter-spacing:-.055em}
-.heading p{font-size:clamp(13px,1.12vw,17px);color:var(--grey);padding-bottom:5px}
-nav{align-items:center;margin-bottom:23px;gap:12px}.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.filters button,.pill,.search{display:inline-flex;gap:8px;align-items:center;border:1px solid #d2d4d7;border-radius:40px;background:var(--white);padding:10px 18px;font-size:14px;font-weight:700;white-space:nowrap}.filters button[aria-pressed=true],.pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
-.filters small{font:700 12px/1.2 Arial;opacity:.72}
-.search{color:var(--grey);padding:10px 15px}.search input{font-size:14px;font-weight:500;width:clamp(94px,12vw,188px);background:none;border:0;outline:0}.search:focus-within{outline:2px solid var(--blue)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.6vw,24px)}article{position:relative;border-radius:16px;background:var(--white);border:1px solid #dadcd9;min-width:0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 0 #202a4710}
-.cover{width:100%;display:block;position:relative;aspect-ratio:16/9;background:#16223a;overflow:hidden;border-bottom:1px solid #19223711}.cover img{width:100%;height:100%;object-fit:contain;display:block}.cover:focus-visible{outline-offset:-3px}
-.line{padding:14px 14px 16px 17px;flex:1;gap:6px}.line h2{font-size:clamp(16px,1.36vw,22px);font-weight:800;letter-spacing:-.03em;line-height:1.38}.line p{font-size:13px;color:var(--grey);margin-top:4px}.tools{gap:6px;align-self:center}.tools button,.close{display:grid;place-items:center;background:#ecf0ff;color:#203dd8;width:39px;height:39px;flex:none;border-radius:11px}.tools button:first-child{color:#38455c;background:#f0f0eb}.tools button svg{width:21px;height:21px}
-footer{border-top:1px solid #d6d5cd;color:var(--grey);font-size:13px;margin-top:32px;flex-wrap:wrap;padding:17px 0 0}footer span:last-child{font:700 12px Arial;letter-spacing:1.3px}
-#empty{min-height:180px;padding:70px 0;text-align:center;color:var(--grey)}.preview{display:block;width:min(850px,94vw);max-height:93dvh;overflow:auto;margin:auto;border-radius:22px;padding:0;border:0;color:inherit;background:#fffefa;box-shadow:0 20px 160px #09113060}.preview[open]{animation:in .16s ease-out}.preview:not([open]){display:none}dialog::backdrop{background:#10162dbd;backdrop-filter:blur(4px)}
-.head{padding:17px 22px}.head h2{font-size:21px}.close{border-radius:50%;background:#eee;color:var(--ink)}
-#media{background:#121827;display:grid;place-items:center;min-height:148px}.isQR #media{background:#fff}#media img{display:block;max-width:100%;height:auto;max-height:58dvh;object-fit:contain}#preview.isQR{width:min(480px,93vw)}.isQR #media img{width:min(360px,76vw,50dvh);image-rendering:pixelated}.actions{justify-content:space-between;padding:18px 22px;flex-wrap:wrap}.row{gap:6px;flex-wrap:wrap}.pill{font-size:13px;padding:8px 13px}.go{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:40px;background:var(--blue);color:white;padding:10px 17px;font-size:14px;font-weight:700;white-space:nowrap}.isQR #link{width:100%}
-#address{font:500 13px/1.5 Arial;padding:10px 18px 0;text-align:center;color:var(--grey);overflow-wrap:anywhere}
-@media(hover:hover){article{transition:box-shadow .2s,transform .2s}article:hover{box-shadow:0 9px 25px #1822421a;transform:translateY(-2px)}.line a:hover,.filters button:not([aria-pressed=true]):hover,.pill:not([aria-pressed=true]):hover{color:var(--blue)}.tools button:hover,.go:hover{background:#0b24ae;color:white}}
-@keyframes in{from{transform:translateY(6px);opacity:.5}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(min-width:1900px){#root{width:92%;max-width:2240px}.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-width:1199px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.line{padding:13px}.tools{gap:5px}.tools button{width:35px;height:35px}.line h2{font-size:17px}}
-@media(max-width:940px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters button{padding:8px 12px;font-size:13px}.brand{font-size:12px;letter-spacing:1.3px}.heading{padding:22px 0 18px}.heading p{padding:0}nav{flex-wrap:wrap}}
-@media(max-width:650px){#root{width:92%;padding:17px 0 24px}.brand span{display:none}.ls-menu-credit{width:min(73vw,260px)}header{padding-bottom:14px}.heading{display:block;padding:19px 0 15px}.heading p{margin-top:8px}.filters{width:100%;flex-wrap:nowrap;gap:5px;justify-content:space-between}.filters button{flex:1;font-size:clamp(10px,3vw,13px);padding:9px 4px;gap:3px;justify-content:center}.filters small{display:none}.search{width:100%;padding:9px 13px}.search input{width:100%}nav{margin-bottom:16px}.line{padding:12px;align-items:flex-start;flex-direction:column;gap:12px}.tools{align-self:stretch;margin-top:auto;gap:7px}.tools button{flex:1;height:36px}.tools button svg{height:19px;width:19px}.line h2{font-size:15.5px}.line p{font-size:12px}.grid{gap:14px 10px}article{border-radius:13px}.head,.actions{padding:14px}.head h2{font-size:18px}.pill{font-size:12px;padding:7px 10px}#link{flex:1}.actions{gap:12px}.actions .row{justify-content:center;width:100%}footer{font-size:12px;gap:7px}footer span:last-child{font-size:10px}}
-@media(max-width:340px){.grid{grid-template-columns:1fr}.line{flex-direction:row;align-items:center}.tools{align-items:center}.tools button{width:32px;height:32px}.line h2{font-size:16px}}
-@media(max-height:490px) and (min-width:650px){.head,.actions{padding:8px 14px}.head h2{font-size:18px}.close{width:32px;height:32px}.pill,.go{padding:7px 12px}.actions{gap:7px}#preview.isQR{width:min(620px,95vw)}.isQR .actions .row{flex:1}.isQR #link{width:auto}#address{padding-top:4px}}
-.share{color:var(--blue);display:inline-flex;align-items:center;gap:8px;border-radius:12px;letter-spacing:0;font:700 15px/1.5 "Microsoft YaHei",sans-serif;background:#e5eaff;padding:10px 15px}.share svg{width:22px;height:22px}.share:hover{background:#d9e1ff}.brand{gap:15px}.brand .pad{margin-right:-6px}
-@media(max-width:920px){.brand .pad,.brand>span{display:none}.share{padding:9px 12px}}
-@media(max-width:650px){.brand .share span{display:none}.share{width:43px;height:43px;justify-content:center;padding:0}.ls-menu-credit{width:min(70vw,258px)}}
-</style>
-<link rel="stylesheet" href="lounge.css?v=3">
-<script>/* Shared by the shelf and the standalone builds. Keep the original device
-   pixel ratio for CSS/input. Only the games' render targets use .density(). */
-(function(key){
- 'use strict';
- if(window.N5Display)return;
- const q=new URLSearchParams(location.search),name='never5and-performance.v1';
- const isHall=key==='shelf',dual=window!==parent&&q.get('hall')==='2';
- const valid=x=>['auto','8155','full'].includes(x);
- let pref='auto',parentLink=null;
- try{if(dual&&parent.location.origin===location.origin)parentLink=parent.Never5andLounge}catch{}
- try{const v=localStorage.getItem(name);if(valid(v))pref=v}catch{}
- if(valid(q.get('perf')))pref=q.get('perf');
- let fixed=!!parentLink,reason='',identified=false;
- const info=[navigator.userAgent,navigator.platform,navigator.userAgentData?.platform].filter(Boolean).join(' ');
- const android=/Android|Li[ _-]?Auto|Li[ _-]?Xiang|\bIVI\b|Automotive|理想|Qualcomm|Adreno|QCOM/i.test(info);
- const chip=s=>/(?:^|[^a-z0-9.])(?:SA|SM|QCOM|Snapdragon|Qualcomm)?[ _/-]?8155P?(?![a-z0-9.])/i.test(s);
- const car=s=>/\bLi[ _-]?(?:Auto|Xiang)|理想|\bL9\b|Automotive|HeadUnit|\bIVI\b|carbrowser|车机|LiOS|LiCar/i.test(s);
- let gpu='';
- function renderer(){
-  if(!android||dual||chip(info)||pref!=='auto')return '';
-  let ctx;
-  try{
-   const c=document.createElement('canvas');c.width=c.height=2;
-   ctx=c.getContext('webgl',{alpha:false,antialias:false,depth:false});
-   const ext=ctx&&ctx.getExtension('WEBGL_debug_renderer_info');
-   return ext?String(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';
-  }catch{return ''}
-  finally{try{ctx?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}}
- }
- function detect(s){
-  if(chip(s)){identified=true;reason='8155'}
-  // Adreno 640 also appears on phones. Require an in-car hint for this fallback.
-  else if(!identified&&car(s)&&/Adreno(?:\s*\(TM\))?[\s_-]*640\b/i.test(s)&&!/\b(?:SA)?8295P?\b/i.test(s)){
-   identified=true;reason='车机 GPU';
-  }
- }
- gpu=renderer();detect(info+' '+gpu);
- let slow=false,scale=1;
- const economical=()=>pref==='8155'||pref==='auto'&&(identified||slow);
- function refresh(){
-  const low=economical();
-  document.documentElement.dataset.rendering=low?'eco':'standard';
-  if(low)document.documentElement.dataset.profile=pref==='8155'?'8155':reason||'adaptive';
-  else delete document.documentElement.dataset.profile;
-  window.dispatchEvent(new CustomEvent('n5profile',{detail:{low}}));
- }
- function update(){
-  const old=economical();
-  if(!fixed)detect(info+' '+gpu+' '+(model||''));
-  refresh();
-  if(old!==economical()&&!isHall)window.dispatchEvent(new Event('resize'));
- }
- let model='';
- if(!fixed&&pref==='auto'&&navigator.userAgentData?.getHighEntropyValues){
-  navigator.userAgentData.getHighEntropyValues(['model']).then(o=>{model=o.model;update()}).catch(()=>{});
- }
- function pair(auto=false){
-  if(parentLink){parentLink.settings?.(window);return true}
-  if(location.protocol==='file:')return false;
-  const origin=/^https?:$/.test(location.protocol)&&(
-    location.hostname==='never5and.github.io'||location.protocol==='http:'||
-    location.hostname==='localhost'||location.hostname==='127.0.0.1')?location.origin:'https://never5and.github.io';
-  const url=new URL('/ten-views-play/games/',origin);
-  url.searchParams.set('dual','1');
-  url.searchParams.set('game',key==='duet'||key==='steady'?'music':key);
-  if(valid(q.get('perf')))url.searchParams.set('perf',pref);
-  if(auto===true)location.replace(url.href);else location.assign(url.href);
-  return true;
- }
- function adapt(){
-  if(pref!=='auto'||economical())return;
-  slow=true;reason='adaptive';refresh();
-  if(!isHall)window.dispatchEvent(new Event('resize'));
- }
- let count=0,last=0,sum=0,misses=0,windows=0;
- function sample(now){
-  const dt=now-last;last=now;
-  if(document.hidden||dt>250||dt<5||pref==='full')return;
-  count++;sum+=dt;if(dt>42)misses++;
-  if(sum<2200||count<16)return;
-  const struggling=sum/count>42&&misses/count>.35;
-  if(struggling)windows++;else windows=0;
-  if(!economical()&&windows>=2&&pref==='auto'){
-   adapt();windows=0;
-  }else if(economical()&&windows>=2&&scale>.76){
-   scale=Math.max(.76,scale-.12);windows=0;
-   window.dispatchEvent(new Event('resize'));
-  }
-  count=0;misses=0;sum=0;
- }
- const device=window.N5Display={
-   key,pair,sample,adapt,get embedded(){return !!parentLink},
-   pad:yes=>parentLink?.pad?.(window,yes),
-   fullscreen:()=>parentLink?.fullscreen?.(window),
-   get low(){return economical()},get scale(){return scale},get pref(){return pref},
-   get reason(){return pref==='8155'?'手动':pref==='full'?'':reason},
-   get fps(){return economical()?30:60},
-   density(ratio=window.devicePixelRatio||1,canvas=false){
-    if(!economical())return ratio;
-    const limit=canvas?1152000:835000;
-    return Math.min(ratio,1,Math.sqrt(limit/Math.max(1,innerWidth*innerHeight)))*scale;
-   },
-   set(value){
-    if(fixed||!valid(value))return;
-    pref=value;slow=false;scale=1;windows=0;count=0;sum=0;misses=0;
-    if(pref==='auto'&&!gpu)gpu=renderer();
-    try{localStorage.setItem(name,pref)}catch{}
-    update();
-   }
- };
- refresh();
- if(isHall)return;
- if(!parentLink&&(q.get('pair')==='1'||q.get('dual')==='1'||location.hash==='#dual'||
-   (key==='duet'||key==='steady')&&q.get('mode')==='pair'&&q.get('join')!=='clock')&&pair(true))return;
- if(parentLink&&parentLink.init?.(window,key,device))return;
- // Cap drawing only. Animation timestamps, physics and audio are in real time.
- if(['duet','steady','music'].includes(key))return;
- const frame=requestAnimationFrame.bind(window),pending=new Map();
- let slot=0,scheduled=false,at=-Infinity;
- function next(now){
-   if(!pending.size){scheduled=false;return}
-   const step=economical()?1000/30:0;
-   if(now-at+.75<step){frame(next);return}
-   at=step&&now-at<step*1.65?at+step:now;
-   scheduled=false;sample(now);
-   for(const [i,fn] of Array.from(pending)){
-     if(!pending.delete(i))continue;
-     try{fn(now)}catch(err){setTimeout(()=>{throw err},0)}
-   }
- }
- if(parentLink||android||economical()||navigator.maxTouchPoints>0){
-  window.requestAnimationFrame=fn=>{const i=++slot;pending.set(i,fn);if(!scheduled){scheduled=true;frame(next)}return i};
-  window.cancelAnimationFrame=i=>pending.delete(i);
- }
-})('shelf');
+<meta name="theme-color" content="#f5f7f9">
+<title>拉少年下水 · 游戏厅 · 选择设备</title>
 
-</script>
+<script>/* The same allow-list drives launchers, the lobby and the games. */
+(function(){
+ 'use strict';
+ if(window.N5Cars)return;
+ const records=[["L9",2022,"2022-06-21",8155],["L9",2023,"2023-08-03",8155],["L9",2024,"2024-03-01",8295],["L9",2025,"2025-05-08",8295],["L9",2026,"2026-05-15",8797],["L8",2022,"2022-09-30",8155],["L8",2023,"2023-02-08",8155],["L8",2024,"2024-03-01",8295],["L8",2025,"2025-05-08",8295],["L8",2026,"2026-06-23",8797],["L7",2023,"2023-02-08",8155],["L7",2024,"2024-03-01",8295],["L7",2025,"2025-05-08",8295],["L6",2024,"2024-04-18",8295],["L6",2025,"2025-04-23",8295],["L6",2026,"2026-07-16",8797],["i9",2026,"2026-09-16",8797],["i8",2025,"2025-07-29",8295],["i8",2026,"2026-08-06",8295],["i6",2025,"2025-09-26",8295],["i6",2026,"2026-10-28",8797],["MEGA",2024,"2024-03-01",8295],["MEGA",2025,"2025-04-23",8295],["MEGA",2026,"2026-09-02",8797]];
+ const name='never5and-vehicle.v1',tab=name+'.tab',db=new Map(),rows=[];
+ function add(id,family,year,date,chip){
+  const best=id==='phone'||id==='pc';
+  const screen=chip===8797?'wide':chip?'twin':best?'single':'auto';
+  const item=Object.freeze({id,family,year,date,chip,screen,best,
+    title:family?family+' · '+year+' 款':id==='phone'?'手机':id==='pc'?'PC':'自动适配',
+    layout:screen==='wide'?'大连屏':screen==='twin'?'双联屏':best?'最佳画质':'自动适配'});
+  db.set(id,item);
+  return item;
+ }
+ for(const r of records){
+  const id=r[0].toLowerCase()+'-'+r[1];
+  rows.push(add(id,...r));
+ }
+ const other=add('auto','',0,'',0);
+ add('phone','',0,'',0);
+ add('pc','',0,'',0);
+ const get=id=>db.get(id);
+ function read(session=false){
+  try{return get(session?sessionStorage.getItem(tab):localStorage.getItem(name))}catch{}
+ }
+ function remember(id,once=false){
+  const record=get(id);if(!record)return;
+  try{sessionStorage.setItem(tab,id)}catch{}
+  if(!once)try{localStorage.setItem(name,id)}catch{}
+  return record;
+ }
+ function page(url,id){
+  const u=new URL(url,location.href);
+  u.pathname=u.pathname.replace(/(?:index\.html|(\d\d)\.html)?$/,(_,n)=>(n?n+'.':'')+'run.html');
+  if(get(id))u.searchParams.set('vehicle',id);
+  u.searchParams.delete('choose');
+  return u;
+ }
+ function canonical(url){
+  const u=new URL(url,location.href);
+  u.pathname=u.pathname.replace(/\/(?:(\d\d)\.)?run\.html$/,(_,n)=>'/'+(n?n+'.html':u.protocol==='file:'?'index.html':''));
+  return u;
+ }
+ const current=new URL(location.href),q=current.searchParams,requested=get(q.get('vehicle'));
+ const selected=requested||read(true)||read();
+ function hub(){
+  const here=/^https?:$/.test(location.protocol)&&(
+   location.hostname==='never5and.github.io'||location.protocol==='http:'||
+   location.hostname==='localhost'||location.hostname==='127.0.0.1');
+  return new URL('/ten-views-play/games/',here?location.origin:'https://never5and.github.io');
+ }
+ function twin(key,id,right,perf){
+  const u=hub();
+  u.searchParams.set('dual','1');
+  if(key!=='shelf')u.searchParams.set('game',key==='duet'||key==='steady'?'music':key);
+  if(get(id))u.searchParams.set('vehicle',id);
+  if(right)u.searchParams.set('seat','right');
+  if(['auto','8155','full'].includes(perf))u.searchParams.set('perf',perf);
+  return u;
+ }
+ window.N5Cars=Object.freeze({rows:Object.freeze(rows),get,other,remember,read,requested,selected,page,canonical,twin});
+})();</script>
+<script>// A single panoramic display keeps one browsing context when the owner
+// moves play to either side. The game handles a normal viewport resize.
+function showPanoramicGame(dst,canonical,item){
+ const root=document.documentElement,modeKey='n5.lounge.position.v1';
+ root.classList.add('jump');
+ function open(){
+  let preferred='full',side='full',timer;
+  try{const p=sessionStorage.getItem(modeKey);if(p==='left'||p==='right')preferred=p}catch{}
+  const name=document.getElementById('destination').textContent;
+  const frame=document.createElement('iframe');
+  frame.id='view-game';frame.allow='gamepad; fullscreen; autoplay; accelerometer; gyroscope';
+  frame.allowFullscreen=true;frame.title=name;frame.referrerPolicy='no-referrer';
+  const area=document.createElement('div'),aside=document.createElement('aside');
+  area.id='view-area';aside.id='view-options';
+  aside.innerHTML='<button id="view-knob" aria-label="切换左右侧或全屏" title="切换左右侧或全屏" aria-expanded="false">'+
+   '<svg viewBox="0 0 28 24" aria-hidden="true"><rect x="1.5" y="3" width="25" height="18" rx="4"/><path d="M14 4v16M5.5 12h5m-2.5-3-3 3 3 3m9-3h5m-2.5-3 3 3-3 3"/></svg></button>'+
+   '<div id="view-panel" role="group" aria-label="选择游玩区域" hidden><span></span><b></b>'+
+   '<div><button data-view-side="left">靠左</button><button data-view-side="full">全屏</button><button data-view-side="right">靠右</button></div></div>';
+  const knob=aside.firstChild,panel=aside.lastChild;
+  const title=panel.querySelector('span'),status=panel.querySelector('b');
+  title.textContent=name;
+  const loading=document.createElement('div');
+  loading.id='view-boot';loading.setAttribute('role','status');
+  loading.innerHTML='<b></b><span>正在载入…</span><button hidden>重新载入</button>';
+  loading.firstChild.textContent=name;
+  const fail=()=>{
+   if(!loading.isConnected)return;
+   loading.querySelector('span').textContent='暂时无法载入，请检查网络后重试。';
+   loading.lastChild.hidden=false;
+  };
+  loading.lastChild.onclick=()=>location.reload();
+  frame.addEventListener('error',fail);
+  frame.addEventListener('load',()=>{
+   try{
+    const w=frame.contentWindow;
+    if(w.location.href==='about:blank')return;
+    if(!w.document.body||w.document.title.includes('Page not found'))return fail();
+    if(!w.N5Display&&!w.document.documentElement.dataset.entry)return fail();
+    clearTimeout(timer);
+    loading.remove();frame.focus({preventScroll:true});
+   }catch{fail()}
+  });
+  const menu=on=>{
+   panel.hidden=!on;knob.setAttribute('aria-expanded',String(on));
+   if(!on)frame.focus({preventScroll:true});
+  };
+  function layout(force=false){
+   const wide=area.clientWidth>=900&&area.clientHeight>=300&&area.clientWidth/area.clientHeight>=2.42;
+   const pos=wide?preferred:'full';
+   if(force||side!==pos||aside.hidden===wide){
+    side=pos;area.dataset.side=side;aside.hidden=!wide;
+    knob.hidden=side!=='full';
+    status.textContent=side==='full'?'游玩区域':side==='left'?'已靠左显示':'已靠右显示';
+    for(const b of panel.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.viewSide===pos));
+    menu(side!=='full');
+   }
+  }
+  knob.onclick=()=>menu(panel.hidden);
+  aside.onclick=e=>{
+   const b=e.target.closest('[data-view-side]');
+   if(!b)return;
+   preferred=b.dataset.viewSide;
+   try{sessionStorage.setItem(modeKey,preferred)}catch{}
+   layout(true);frame.focus({preventScroll:true});
+  };
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&side==='full')menu(false)});
+  addEventListener('blur',()=>{if(side==='full'&&!panel.hidden&&document.activeElement===frame)menu(false)});
+  const clean=new URL(canonical.href);
+  if(canRemember())clean.searchParams.delete('vehicle');else clean.searchParams.set('vehicle',item.id);
+  function canRemember(){return window.N5Cars.read(true)?.id===item.id}
+  try{history.replaceState(history.state,'',clean.href)}catch{}
+  document.title=name;
+  frame.src=dst.href;
+  area.append(frame,aside,loading);
+  root.classList.remove('jump');
+  root.classList.add('view-mounted');
+  document.body.replaceChildren(area);
+  timer=setTimeout(fail,65000);
+  layout(true);
+  new ResizeObserver(()=>layout()).observe(area);
+  addEventListener('pageshow',()=>layout(true));
+ }
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',open,{once:true});
+ else open();
+}
+(function(){
+ 'use strict';
+ const C=N5Cars,u=new URL(location.href),q=u.searchParams,key=document.documentElement.dataset.entry;
+ const packed=document.documentElement.hasAttribute('data-packed');
+ const lobby=key==='shelf',file=location.protocol==='file:'||packed,pick=q.has('choose');
+ let editor=false,framed=false,paired=false,again=false;
+ try{
+  if(parent!==window&&location.origin===parent.location.origin){
+   editor=lobby&&q.has('editor')&&typeof parent.Never5andLounge?.vehicle==='function';
+   framed=q.get('hall')==='2'&&!!parent.Never5andLounge;
+   paired=editor&&q.get('linked')==='1';
+  }
+ }catch{}
+ try{
+  const last=JSON.parse(sessionStorage.getItem('n5.twin-session.v2'));
+  again=!!(lobby&&last&&last.expires>Date.now()&&last.ticket);
+ }catch{}
+ const dual=q.has('dual')||q.get('pair')==='1'||u.hash==='#dual'||
+    (key==='duet'||key==='steady')&&q.get('mode')==='pair'&&q.get('join')!=='clock';
+ let moving=false,timer=0;
+ function reset(){
+  moving=false;clearTimeout(timer);
+  const el=document.getElementById('loading');if(el)el.hidden=true;
+ }
+ addEventListener('pageshow',e=>{if(e.persisted)reset()});
+ function go(item,link=false,right=false,manual=false){
+  if(moving||!item)return;
+  if(editor){parent.Never5andLounge.vehicle(window,item.id);return}
+  const url=new URL(u),p=url.searchParams;
+  p.delete('choose');p.delete('editor');p.delete('linked');
+  if(manual&&!right){
+   if(item.chip||item.best)p.delete('perf');
+   C.remember(item.id);
+   if(item.chip)try{localStorage.removeItem('never5and-performance.v1.'+item.id)}catch{}
+  }
+  link=!file&&!framed&&item.screen!=='wide'&&link;
+  if(!link&&!framed){
+   p.delete('dual');p.delete('pair');p.delete('seat');
+   if(url.hash==='#dual')url.hash='';
+   if(p.get('mode')==='pair'&&p.get('join')!=='clock')p.delete('mode');
+  }
+  if(link&&lobby){
+   p.set('dual','1');
+   if(right)p.set('seat','right');
+  }
+  if(!link&&lobby&&p.has('game'))p.set('open','1');
+  if(packed){
+   moving=true;
+   const run=()=>{
+    const raw=document.getElementById('n5-payload').textContent;
+    const markup=JSON.parse(raw);
+    window.N5Cars=Object.freeze({...C,requested:item,selected:item});
+    document.open();document.write(markup);document.close();
+   };
+   if(document.readyState==='loading')addEventListener('DOMContentLoaded',run,{once:true});
+   else run();
+   return;
+  }
+  const lite=!framed&&key==='dash'&&(p.get('perf')==='8155'||item.chip===8155&&p.get('perf')!=='full');
+  if(lite){
+   url.pathname=url.pathname.replace(/(?:index\.html)?$/,file?'lite/index.html':'lite/');
+   p.set('from','dash');
+  }
+  const dst=link&&!lobby?C.twin(key,item.id,right,p.get('perf')):C.page(url,item.id);
+  moving=true;
+  if(item.screen==='wide'&&parent===window&&!lobby&&key!=='portal'&&!file&&!link){
+   showPanoramicGame(dst,url,item);return;
+  }
+  const loading=document.getElementById('loading');
+  if(loading){
+   loading.hidden=false;
+   loading.querySelector('b').textContent=link?'准备双联屏':'正在打开'+document.getElementById('destination').textContent;
+   loading.querySelector('span').textContent=right?'输入左屏投屏码即可同步车型':item.family?'理想 '+item.title+' · '+item.layout:item.title+' · '+item.layout;
+   const retry=document.getElementById('retry');
+   retry.hidden=true;retry.onclick=()=>{reset();go(item,link,right,manual)};
+   timer=setTimeout(()=>{retry.hidden=false;loading.querySelector('span').textContent='载入时间较长，请检查网络。'},18000);
+  }else document.documentElement.classList.add('jump');
+  if(manual&&!pick)location.assign(dst.href);else location.replace(dst.href);
+ }
+ window.CarStart={go,editor,paired,lobby,file,key,dual,reset};
+ const known=C.requested||C.read(true);
+ if(!editor&&!pick&&(framed||known||again))go(known||C.selected||C.other,dual,q.get('seat')==='right');
+})();</script>
+<style>*{box-sizing:border-box}
+:root{--ink:#152541;--blue:#214ce5;--muted:#50637a;--line:#d8e0ea;--area-h:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));--area-w:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));--u:clamp(14px,min(var(--area-w)*.0136,var(--area-h)*.0235),28px);--gap:1.28rem;--radius:1.45rem;font:500 var(--u)/1.4 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--ink);background:#f3f6f9;color-scheme:light;font-variant-numeric:tabular-nums}
+body{width:min(94%,96rem);margin:auto;padding:1.35rem 0 .9rem;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:var(--gap)}
+html.jump body,[hidden]{display:none!important}
+header,footer,.actions,.row,.detail-head,#result,.buttons,button{display:flex;align-items:center}
+header,.detail-head,.row,footer{justify-content:space-between;gap:.6rem}
+.actions,.buttons{gap:.65rem}
+.ls-menu-credit{width:16.55rem;height:auto;pointer-events:none}
+h1,h2{margin:0;line-height:1.2}
+h1{font-size:2.39rem;letter-spacing:-.04em;font-weight:850}
+h2{font-size:1.3rem;letter-spacing:-.02em}
+button,input{font:inherit;font-weight:650;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{border:1px solid var(--line);justify-content:center;gap:.55rem;padding:0 .95rem;min-height:2.8rem;background:#fff;border-radius:.88rem;transition:background .13s,color .13s,border-color .13s}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #129cca;outline-offset:3px}
+button svg,#result svg{width:1.3em;height:1.3em;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.actions button{font-size:.94rem;border-radius:2rem}
+.actions button:first-child{border-color:#cbdaf9;color:#214abe}
+main{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:var(--gap);min-height:32.3rem}
+.garage,.detail{border-radius:var(--radius);background:#fff;box-shadow:0 5px 24px #4053710a,0 1px 2px #4053710a;display:flex;flex-direction:column}
+.garage{overflow:hidden}
+.hero{flex:auto;position:relative;min-height:18rem;display:flex;flex-direction:column;background:#d9eafb;isolation:isolate}
+.intro{padding:1.26rem 1.6rem;position:relative;z-index:1;pointer-events:none}
+#destination{display:block;width:max-content;max-width:100%;font-size:.91rem;font-weight:750;color:#264e7d;margin-bottom:.4rem}
+#scene{position:absolute;inset:0;overflow:hidden}
+.sky{position:absolute;inset:0;width:100%;height:100%}
+#vehicle{position:absolute;width:84%;height:65%;bottom:2%;left:8%;display:flex;align-items:flex-end}
+#vehicle svg{display:block;height:100%;width:100%;overflow:visible}
+.models,.detail{padding:1.35rem 1.45rem 1.5rem}
+.help,#saved{color:var(--muted);font-size:.86rem}
+#families{display:grid;grid-template-columns:repeat(4,1fr);gap:.68rem;margin-top:.85rem}
+#families button{font:700 1.34rem/1.2 Arial,sans-serif;background:#f4f6fa;min-height:3.27rem;padding:0 .3rem;border:1px solid transparent}
+#families button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 4px 12px #2553e525}
+.detail{justify-content:flex-start}
+.detail-head{margin:.1rem 0 .9rem}
+#years{display:flex;flex-direction:column;gap:.48rem;flex:auto;justify-content:center}
+#years button{text-align:left;justify-content:space-between;gap:1.05rem;flex:1;min-height:3.94rem;max-height:5.5rem;padding:.42rem 1rem}
+#years b{font-size:1.29rem;letter-spacing:-.02em;min-width:5.1em}
+#years span{flex:1;display:flex;flex-direction:column;gap:.1rem}
+
+#years small{display:block;color:var(--muted);font-size:.86rem;font-weight:500;line-height:1.25}
+.tick{color:#bbc9d9;width:1.36rem;height:1.36rem}
+.tick path{display:none}
+#years [aria-pressed=true]{color:#1842bf;background:#eff4ff;border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#years [aria-pressed=true] .tick{fill:var(--blue);color:var(--blue)}
+#years [aria-pressed=true] .tick path{display:block;stroke:#fff;stroke-width:2.4}
+#years [aria-pressed=true] small{color:#375ab3}
+#result{gap:.5rem;min-height:2.85rem;color:var(--muted);font-size:.94rem}
+#result strong{color:var(--ink);font-size:1rem}
+#result svg{color:var(--blue);width:1.75rem}
+#result strong+span:before{content:'·';padding-right:.5rem}
+.buttons button{height:3.47rem;min-height:46px;font-size:1.08rem;flex:auto}
+#enter,#retry{color:white;background:var(--blue);border-color:var(--blue)}
+#enter{flex-grow:4}
+#enter:disabled{background:#e6ebf3;color:#526781;border-color:transparent}
+#enter:disabled svg{display:none}
+footer{font-size:.84rem;color:#52677e;line-height:1.3}
+#loading{position:fixed;z-index:5;inset:0;background:#f3f6f9f7;display:flex;flex-direction:column;gap:.7rem;align-items:center;justify-content:center;text-align:center}
+#loading b{font-size:1.4rem}
+#loading span{color:var(--muted)}
+#loading div{width:2.85rem;height:2.85rem;border-radius:50%;border:.25rem solid #d0ddf6;border-top-color:var(--blue);animation:spinner 1s linear infinite}
+@keyframes spinner{to{transform:rotate(1turn)}}
+@media (hover:hover){button:not(:disabled):hover,#families button[aria-pressed=false]:hover{border-color:#779bfd;color:#184acc;background:#f4f7ff}#enter:enabled:hover{background:#1438bb}}
+@media (prefers-reduced-motion:reduce){button,#loading div{animation:none;transition:none}}
+@media (min-aspect-ratio:21/10) and (min-width:980px){
+ :root{--u:clamp(14px,3.07vh,42px);--gap:.8rem}
+ body{padding:.6rem 0;max-width:92rem}
+ main{grid-template-columns:1.08fr 1fr;min-height:21rem}
+ .hero{min-height:13rem}
+ .models,.detail{padding:.85rem 1.1rem}
+ .detail-head,.row{margin:0 0 .6rem}
+ .row h2,.detail-head h2{font-size:1.16rem}
+ #families{margin:0;gap:.48rem}
+ #families button{min-height:2.62rem;font-size:1.12rem}
+ #years{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(4.1rem,1fr);align-content:center}
+ #years button{padding:.52rem .74rem;flex-direction:column;align-items:flex-start;justify-content:center;position:relative;gap:.12rem;max-height:none}
+ #years button:only-child{grid-column:1/-1;align-items:center;text-align:center}
+ #years span{flex:none}
+ #years b{font-size:1.12rem}
+
+ #years small{font-size:.78rem}
+ #years .tick{position:absolute;right:.48rem;top:.53rem;width:1.14rem;height:1.14rem}
+ #result{min-height:2.24rem}
+ .buttons button{height:2.95rem}
+ .intro{padding:.85rem 1.1rem}
+ h1{font-size:1.95rem}
+ .sky{transform:scaleY(1.04)}
+ #vehicle{height:71%;bottom:0}
+}
+@media (max-height:635px) and (min-width:761px) and (max-aspect-ratio:21/10){
+ :root{--u:clamp(12px,2.41vh,15px);--gap:.7rem}
+ body{padding:.65rem 0}
+ main{min-height:29.3rem}
+ .models,.detail{padding:1rem 1.2rem}
+ #years{gap:.35rem}
+ #years button{min-height:3.46rem;padding:.24rem .75rem}
+
+ #years small{font-size:.92rem}
+ #result{min-height:2.4rem}
+ .hero{min-height:15rem}
+}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ :root{--u:clamp(14px,3.6vw,23px);--gap:.8rem;--radius:1.1rem}
+ body{width:min(94%,650px);min-height:auto;padding:1rem 0}
+ header{flex-wrap:wrap;justify-content:center}
+ .ls-menu-credit{width:14.6rem}
+ .actions{justify-content:center;gap:.58rem}
+ .actions button{font-size:.92rem;min-height:2.9rem}
+ main{display:flex;flex-direction:column;min-height:0}
+ .hero{min-height:11.5rem;aspect-ratio:2.22}
+ .intro{padding:.8rem 1rem}
+ #destination{font-size:.82rem;margin-bottom:.25rem}
+ h1{font-size:1.6rem}
+ h2{font-size:1.11rem}
+ #vehicle{height:69%;width:79%;left:12.5%;bottom:1%}
+ .models,.detail{padding:.95rem}
+ #families{margin-top:.58rem;gap:.42rem}
+ #families button{font-size:1.14rem;min-height:3.17rem}
+ .detail-head{margin:.1rem 0 .68rem}
+ #years button{min-height:3.86rem;gap:.52rem;padding:.42rem .68rem}
+
+ #years b{font-size:1.13rem;min-width:4.7em}
+ .buttons button{padding:0 .72rem;gap:.3rem}
+ #result{min-height:2.9rem}
+ footer{font-size:.8rem;flex-wrap:wrap;justify-content:center}
+}
+@media (max-width:372px){.help,#saved{font-size:.83rem}#years small{font-size:.8rem}.actions button{padding:0 .5rem}.detail-head{gap:.25rem}}
+#example{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.34rem;color:var(--muted);font-size:.88rem;min-height:0;flex:1 1 0}
+#example svg{width:80%;height:100%;max-height:6.9rem;min-height:0}
+#example[data-screen=wide] .seam{display:none}
+#example[data-screen=""] .seam{opacity:.28}
+#years[data-rows="1"],#years[data-rows="2"],#years[data-rows="3"]{flex:0 0 auto}
+#years[data-rows="1"] button,#years[data-rows="2"] button,#years[data-rows="3"] button{min-height:4.8rem}
+@media(min-aspect-ratio:21/10) and (min-width:980px){
+ #years[data-rows="3"]+#example{display:none}
+ #years[data-rows="3"]{flex:1}
+ #years button:last-child:nth-child(odd){grid-column:1/-1}
+ #example svg{max-height:5.5rem;width:74%}
+ #years b{font-size:1.27rem}
+ #years small{font-size:.9rem}
+ #years .tick{top:50%;transform:translateY(-50%);right:.9rem}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #example{display:none}
+ .hero{min-height:9.3rem;aspect-ratio:2.55}
+ #years{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42rem}
+ #years button:last-child:nth-child(odd){grid-column:1/-1}
+ #years button,#years[data-rows="1"] button,#years[data-rows="2"] button,#years[data-rows="3"] button{position:relative;flex-direction:column;align-items:flex-start;gap:.15rem;min-height:4.05rem}
+ #years .tick{position:absolute;top:.45rem;right:.55rem;width:1.14rem;height:1.14rem}
+ #years b{font-size:1.1rem}
+ #years small{font-size:.85rem}
+}
+@media (max-height:500px) and (min-width:761px){
+ :root{--u:12px;--gap:.5rem}
+ body{padding:.4rem 0}
+ .hero{min-height:12rem}
+ .models,.detail{padding:.8rem}
+ #families{gap:.42rem;margin-top:.48rem}
+ #years button,#years[data-rows="1"] button,#years[data-rows="2"] button,#years[data-rows="3"] button{min-height:3.25rem}
+ #years{gap:.32rem}
+ .detail-head{margin:0 0 .5rem}
+ .intro{padding:.65rem 1rem}
+ h1{font-size:1.85rem}
+ footer{font-size:.95rem}
+ main{min-height:0}
+ #result{min-height:2.2rem}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .actions{gap:.4rem;flex-wrap:wrap}
+ .actions button{gap:.35rem;padding:0 .75rem}
+}
+@media(max-width:369px){
+ .actions button{gap:.25rem;font-size:.88rem;padding:0 .58rem}
+ .actions button svg{width:1.15rem}
+}
+@media(min-width:641px) and (max-aspect-ratio:1/1){
+ :root{--u:clamp(15px,1.8vh,21px)}
+}
+/* Split the two selection groups across the centre of an extra-wide panel. */
+@media(min-aspect-ratio: 12/5) and (min-width:900px){
+ main{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,2.6vw,110px)}
+}
+html:not(.view-mounted) body{--safe-x:max(3vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));padding-top:max(env(safe-area-inset-top,0px),.6rem);padding-bottom:max(env(safe-area-inset-bottom,0px),.65rem);max-width:calc(100% - var(--safe-x) - var(--safe-x))}
+@supports (height:100dvh){html:not(.view-mounted) body{min-height:100dvh}}
+@media(max-height:500px) and (min-width:761px){html:not(.view-mounted) body{padding-top:max(env(safe-area-inset-top,0px),2px);padding-bottom:max(env(safe-area-inset-bottom,0px),2px)}}
+html:not(.view-mounted) .actions button{min-height:max(44px,2.8rem)}
+@media(max-height:500px) and (min-width:761px){
+ #families button,#years button,#years[data-rows] button{min-height:41px}
+ .hero{min-height:10rem}
+}
+@media(max-height:449px) and (min-width:761px){
+ #years[data-rows="5"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr)}
+ #years[data-rows="5"] button{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:.05rem;padding:.25rem .65rem}
+ #years[data-rows="5"] button:last-child{grid-column:1/-1}
+ #years[data-rows="5"] span{flex:none}
+ #years[data-rows="5"] .tick{position:absolute;right:.58rem;top:50%;transform:translateY(-50%);width:1.12rem;height:1.12rem}
+ #years[data-rows="5"] small{font-size:.91rem}
+}
+.view-mounted,.view-mounted body{display:block;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:0;background:#111b2b;overflow:hidden}
+#view-area{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:linear-gradient(116deg,#141f31,#23395a);overflow:hidden}
+#view-game{position:absolute;top:0;left:0;display:block;width:100%;height:100%;border:none;background:#101b2b}
+#view-area[data-side=left] #view-game,#view-area[data-side=right] #view-game{width:calc(50% - max(.4rem,8px))}
+#view-area[data-side=right] #view-game{left:auto;right:0}
+#view-options{position:absolute;z-index:3;right:0;top:36%;display:flex;gap:.55rem;flex-direction:row-reverse;align-items:center;padding-left:1rem;pointer-events:none}
+#view-knob,#view-panel{pointer-events:auto}
+#view-knob{width:clamp(44px,2.65rem,88px);min-height:clamp(50px,3rem,104px);border-color:#ffffff42;border-right:none;background:#101a30b8;border-radius:1rem 0 0 1rem;color:white;padding:.5rem}
+#view-knob:hover,#view-knob[aria-expanded=true]{background:#254acc}
+#view-panel{display:flex;flex-direction:column;align-items:center;gap:.52rem;padding:1rem;background:#152440f5;border:1px solid #fff3;border-radius:1rem;color:white;box-shadow:0 7px 24px #0002}
+#view-panel>div{display:flex;gap:.52rem;flex-wrap:wrap;justify-content:center}
+#view-panel span{font-size:.9em;color:#c7d8ef}
+#view-panel button,#view-boot button{min-height:max(44px,2.8rem);min-width:4.75rem;color:white;background:#3c506e;border-color:#ffffff35}
+#view-panel button[aria-pressed=true]{background:#fff;color:#173983}
+#view-area:not([data-side=full]) #view-options{top:0;height:100%;width:50%;align-items:center;justify-content:center;padding:0}
+#view-area[data-side=right] #view-options{right:auto;left:0}
+#view-area:not([data-side=full]) #view-panel{border:none;box-shadow:none;background:none;gap:1rem}
+#view-area:not([data-side=full]) #view-panel b{font-size:1.85rem}
+#view-boot{position:absolute;inset:0;background:#f3f6f9;display:grid;place-content:center;gap:.7rem;text-align:center;color:#182b42;font-size:1.2rem}
+#view-boot span{color:#485c73;font-size:.86em}
+@media(max-height:450px){#view-options{top:28%}}</style>
 </head>
 <body>
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs>
- <symbol id="screens" viewBox="0 0 28 22"><rect x="1.4" y="3" width="11" height="14.5" rx="2.5"/><rect x="15.6" y="3" width="11" height="14.5" rx="2.5"/><path d="M5 20h4m10 0h4"/></symbol>
- <symbol id="zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m11-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
- <symbol id="code" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3m-7 4h2m4-1h1v1M6.5 6.4v.2m11-.2v.2m-11 11v.2"/></symbol>
- <symbol id="next" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-</defs>
-</svg>
-<div id="root">
-<header><svg xmlns="http://www.w3.org/2000/svg" class="ls-menu-credit" viewBox="0 0 386 64" width="386" height="64" role="img" focusable="false" aria-label="抖音、小红书、视频号、理想社区同名账号，拉少年下水" pointer-events="none">
+ <header>
+  <svg xmlns="http://www.w3.org/2000/svg" class="ls-menu-credit" viewBox="0 0 386 64" width="386" height="64" role="img" focusable="false" aria-label="抖音、小红书、视频号、理想社区同名账号，拉少年下水" pointer-events="none">
  <title>抖音、小红书、视频号、理想社区 · 拉少年下水</title>
  <!-- Note glyph from gilbarbara/logos. Xiaohongshu from Simple Icons. WeChat Channels from Remix Icon by Remix Design. Li Auto app icon: https://apps.apple.com/cn/app/id1370245656 -->
  <defs>
@@ -209,152 +481,196 @@ footer{border-top:1px solid #d6d5cd;color:var(--grey);font-size:13px;margin-top:
  <svg x="168" y="10" width="44" height="44" viewBox="0 0 128 128" aria-hidden="true" focusable="false" style="overflow:hidden;border-radius:24%"><title>理想社区</title><image width="128" height="128" style="clip-path:inset(0 round 24%)" href="data:image/png;base64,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"/></svg>
  <rect x="225" y="11" width="1.6" height="42" fill="url(#lsmc-bar)"/>
  <text x="305.5" y="41.5" text-anchor="middle" fill="#fff4d4" font-size="25.5" font-weight="800" font-family="PingFang SC,Microsoft YaHei UI,Microsoft YaHei,Noto Sans CJK SC,Noto Sans SC,sans-serif" letter-spacing="1.2">拉少年下水</text>
-</svg><div class="brand"><svg viewBox="0 0 34 26" class="pad" aria-hidden="true"><path d="M9 3Q3 3 2 12L1 19Q1 26 7 23L12 18H22L27 23Q33 26 33 19L32 12Q31 3 25 3Z" fill="currentColor"/><path stroke="white" stroke-width="2.6" stroke-linecap="round" d="M7 11h6M10 8v6"/><circle fill="white" cx="23" cy="12" r="1.8"/><circle fill="white" cx="27" cy="9" r="1.8"/></svg><span>NEVER5AND ARCADE</span>
- <button type="button" id="connect-lobby" aria-haspopup="dialog" title="双联屏"><svg class="icon" aria-hidden="true"><use href="#screens"/></svg><i></i><span>双联屏</span></button></div></header>
-<div class="heading"><h1>游戏厅<i>✦</i></h1><p id="shelf-guide">点封面直接打开，或先连双屏，换游戏不用再配对。</p></div>
-<nav aria-label="筛选游戏">
-<div class="filters"><button data-group="all" aria-pressed="true">全部<small>25</small></button><button data-group="0" aria-pressed="false">游戏与合集<small>10</small></button><button data-group="3" aria-pressed="false">影音与漫游<small>2</small></button><button data-group="1" aria-pressed="false">十景独立版<small>10</small></button><button data-group="2" aria-pressed="false">兼容与试玩<small>3</small></button></div>
-<label class="search"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="search" placeholder="搜索游戏或影音" aria-label="搜索游戏或影音"></label>
-</nav>
-<main id="list" class="grid"></main>
-<p role="status" id="empty" hidden>没找到匹配的游戏，试试其他关键词。</p>
-<footer><span>请安全驻车后体验。双联屏需保持两边页面打开。</span><span>双联屏 &nbsp; / &nbsp; GITHUB PAGES</span></footer>
-</div>
-<dialog id="preview" class="preview" aria-labelledby="title">
- <div class="head"><h2 id="title"></h2><button class="close" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
- <div id="media"><img id="detail" alt=""></div><div id="address" hidden></div>
- <div class="actions"><div class="row"><button class="pill" data-view="cover">主界面</button><button class="pill" data-view="wide">大连屏</button><button class="pill" data-view="qr">扫码玩</button></div><a class="go" id="link" rel="noopener noreferrer" target="_blank">开始游戏<svg class="icon" aria-hidden="true"><use href="#next"/></svg></a></div>
-</dialog>
-<dialog id="linker" aria-labelledby="link-title">
- <div class="cap">
-  <h2 id="link-title"><svg class="icon" aria-hidden="true"><use href="#screens"/></svg>双联屏</h2>
-  <button id="link-x" class="close" aria-label="关闭双联屏面板"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg></button>
- </div>
- <div id="initial">
-  <p id="pair-intro" class="pair-intro">配对一次，两屏拼成大连屏。进游戏后再选单人或双人。</p>
-  <div class="seats" role="group" aria-label="选择本屏位置">
-   <button id="seat-left" aria-pressed="true"><svg viewBox="0 0 60 26" aria-hidden="true"><rect width="27" height="22" x="1" y="2" rx="4" fill="currentColor"/><rect width="27" height="22" x="32" y="2" rx="4"/></svg>左屏<span>中控</span></button>
-   <button id="seat-right" aria-pressed="false"><svg viewBox="0 0 60 26" aria-hidden="true"><rect width="27" height="22" x="1" y="2" rx="4"/><rect width="27" height="22" x="32" y="2" rx="4" fill="currentColor"/></svg>右屏<span>副驾</span></button>
+</svg>
+  <div class="actions">
+   <button id="follow" type="button"><svg viewBox="0 0 24 20"><rect x="1" y="3" width="10" height="14" rx="2.5"/><rect x="13" y="3" width="10" height="14" rx="2.5" fill="currentColor"/></svg>右屏跟随左屏</button>
+   <button id="phone" type="button" aria-label="手机，最佳画质"><svg viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="3"/><path d="M10 19h4"/></svg>手机</button>
+   <button id="pc" type="button" aria-label="PC，最佳画质"><svg viewBox="0 0 24 20"><rect x="1" y="1" width="22" height="14" rx="3"/><path d="M12 15v4m-4 0h8"/></svg>PC</button>
+   <button id="close" type="button" hidden>取消</button>
   </div>
-  <div class="pair-body">
-   <div class="pair-top">
-    <div class="pin-box"><label id="pin-label" for="pin">左屏投屏码</label>
-     <button type="button" id="roll-pin" title="换一个投屏码"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>换码</button>
+ </header>
+ <main>
+  <section class="garage">
+   <div class="hero">
+    <div class="intro"><span id="destination">拉少年下水 · 游戏厅</span><h1>选择你的理想</h1></div>
+    <div id="scene" aria-hidden="true"><svg class="sky" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" preserveAspectRatio="none" focusable="false">
+ <defs>
+  <linearGradient id="sky" x2="0.85" y2="0.5"><stop stop-color="#dcecfb"/><stop offset=".6" stop-color="#c4dcfb"/><stop offset="1" stop-color="#a8d0f8"/></linearGradient>
+  <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#c6d7e6"/><stop offset="1" stop-color="#edf1f3"/></linearGradient>
+  <linearGradient id="far" x2="0" y2="1"><stop stop-color="#7aa7d2"/><stop offset="1" stop-color="#d0dfee"/></linearGradient>
+  <linearGradient id="near" x2="0" y2="1"><stop stop-color="#5281b3"/><stop offset="1" stop-color="#8bb6d5"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path d="M0 0H800V470H0z" fill="url(#sky)"/>
+ <ellipse cx="640" cy="136" rx="188" ry="176" fill="url(#glow)"/>
+ <g fill="#fff" opacity=".48">
+  <path d="M800 159H556l41-8 58-2 34-7 44-4 67-21zM0 218h250l-50-8-28-1-40-12-91-1-41-16z"/>
+  <path d="M412 183h174l-40-7-22-4-64 4z"/>
+ </g>
+ <path d="M0 281l93-37 57 11 99-55 13 5 26-10 75 40 36-4 85-52 15 1 53-40 16 2 12-10 117 75 103-41v202H0z" fill="url(#far)"/>
+ <g fill="#eef9ff" opacity=".87"><path d="m459 194 25-15 15 1 53-40 16 2 12-10 76 49-31-10-40-25 1 11-17-5-20 20 9-18-40 31-21 3-12-3z"/><path d="m202 226 47-26 13 5 26-10 75 40-51-19-26-9-7 9-25-6z"/></g>
+ <path d="M0 264l43-12 76 27 100-42 119 47 127-42 32 6 82-40 42 16 92-48 30 14 57-31v197H0z" fill="url(#near)"/>
+ <path d="M0 255l62 18 87 35 137 11 175-34 68 8 94-30 55-6 53-26 69-16v130H0z" fill="#466f99"/>
+ <path d="M0 314h800v66H0z" fill="#b8daed"/>
+ <path d="M0 316h275l214 9 311-9v11H483L0 324z" fill="#e3f1fc"/>
+ <path d="M0 352h800v118H0z" fill="url(#ground)"/>
+ <path d="M0 352h800v5H0zM0 458l99-15h104L57 470H0zm800 0-119-15h-74l124 27h69z" fill="#f7fbff" opacity=".85"/>
+ <g fill="none" stroke="#203a5c" stroke-width="2.5" stroke-linecap="round"><path d="M454 100q9-2 13 5 3-7 12-9m-55-14q7-1 9 4 2-5 8-6m27-14q4-1 6 2 2-4 7-5"/></g>
+</svg><div id="vehicle"></div></div>
+   </div>
+   <div class="models">
+    <div class="row"><h2>车系</h2><span class="help" id="saved"></span></div>
+    <div role="group" id="families" aria-label="选择车系"></div>
+   </div>
+  </section>
+  <section class="detail">
+   <div class="detail-head"><h2 id="family"></h2><span class="help">按官方上市日期核对</span></div>
+   <div role="group" id="years" aria-label="选择年款"></div>
+   <div id="example" hidden>
+    <svg viewBox="0 0 380 102" aria-hidden="true">
+     <defs><linearGradient id="pane-col" x2="0" y2="1"><stop stop-color="#bddaff"/><stop offset="1" stop-color="#f9faff"/></linearGradient></defs>
+     <path d="M17 83Q20 53 47 49L97 43 342 46Q366 49 368 72L366 77 230 94H43z" fill="#edf2f8" stroke="#c1d2e7"/>
+     <path d="M27 71h329M32 75h222" stroke="#9eb8dc" stroke-width="2"/>
+     <rect x="105" y="12" rx="6" width="240" height="58" stroke-width="4" stroke="#293f60" fill="url(#pane-col)"/>
+     <path d="M107 55l39-18 15 7 17-4 23 10 64-28 65 29 13-3v19H107z" fill="#87aee1"/>
+     <path d="M107 58l56-10 53 15 58-22 48 14 21-5v16H107z" fill="#396dbf"/>
+     <circle cx="302" cy="30" r="9" fill="#fff"/>
+     <path class="seam" d="M225 9v63" stroke="#293f60" stroke-width="7"/>
+     <path class="seam" d="M225 9v63" stroke="#f3f6f9" stroke-width="1.75"/>
+     <g transform="translate(65 68)" stroke="#465e80" fill="none"><circle r="27" stroke-width="6" fill="#f5f9fc"/><path d="M-25-5H25M-14-3l9 12h10L14-3M0 5v21" stroke-width="6" stroke-linejoin="round"/></g>
+    </svg>
+    <span></span>
+   </div>
+   <div class="finish">
+    <div id="result" aria-live="polite"></div>
+    <div class="buttons">
+     <button id="single" type="button" hidden>仅用本屏</button>
+     <button id="enter" type="button" disabled><span>请选择年款</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
     </div>
-    <input id="pin" inputmode="none" autocomplete="off" autocapitalize="off" maxlength="4" pattern="[0-9]{4}" placeholder="····" type="text" readonly aria-label="四位投屏码">
-    <p id="pair-status" role="status" aria-live="polite"></p>
    </div>
-   <div class="digits" id="digits" aria-label="输入投屏码" hidden>
-    <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button>
-    <button>7</button><button>8</button><button>9</button><button data-key="clear">清空</button><button>0</button>
-    <button data-key="del" aria-label="退一位"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-7-7zM11 9l6 6m-6 0 6-6"/></svg></button>
-   </div>
-   <div id="confirm-row"><button class="link-primary" id="link-now">开始配对</button></div>
-  </div>
- </div>
- <div id="joined" hidden>
-  <div class="ticket"><div class="ends"><i></i><span id="side-label"></span><small id="via"></small></div><p id="link-tip"></p></div>
-  <button id="continue" class="link-primary">继续选游戏</button>
-  <button id="back-pair" class="sub-action" hidden>一起返回大厅</button>
-  <button id="end-pair" class="sub-action">断开双联屏</button>
- </div>
- <div id="profile-row"><div><b>画质</b><small id="render-note"></small></div>
- <div id="profiles" role="group" aria-label="画质与性能"><button data-perf="auto">自动</button><button data-perf="8155">老款 L9</button><button data-perf="full">标准</button></div></div>
- <div id="consent-note">请先安全驻车。<span id="pair-net">两屏连入同一网络，保持页面在前台。跨设备用 PeerJS 配对，操作与本游戏存档在两屏间直传。</span></div>
-</dialog>
-<div id="session-tip" role="status" hidden></div>
-<section id="theater" hidden aria-label="双联屏游戏">
- <div class="ribbon">
-  <button id="lobby-return"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg>返回大厅</button>
-  <strong id="game-title"></strong>
-  <div class="bar-right">
-   <button id="pad-help" hidden title="手柄操作" aria-label="查看手柄操作"><svg class="icon" viewBox="0 0 28 24" aria-hidden="true"><path d="M8 5h12q4 0 5 5l1 7q0 5-4 3l-4-4h-8l-4 4q-4 2-4-3l1-7q1-5 5-5Z"/><path d="M6 11h5M8.5 8.5v5m9-1h.1m3-3h.1"/></svg></button>
-   <button id="seat-badge" aria-label="双联屏设置"><i></i><span></span></button>
-   <button id="maximize" title="收起工具栏" aria-label="收起工具栏"><svg class="icon" aria-hidden="true"><use href="#zoom"/></svg></button>
-  </div>
- </div>
- <button id="reveal" aria-label="展开工具栏" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
- <div id="playing"></div>
- <div id="stage-wait" role="status">
-  <img alt="" id="stage-cover"><div><div class="progress-line"></div><div id="wait-name"></div><p id="wait-note"></p><button id="retry-title" hidden>两屏重新加载</button></div>
- </div>
-</section>
-
-<script>
-'use strict'
-const games=[{"k":"arc","name":"十景街机厅","sub":"10 款游戏合集","group":0,"title":"十景街机厅","url":"https://never5and.github.io/ten-views-play/","mode":"native","room":"arc","thumb":"img/arc.webp","cover":"menu/arc.jpg","wide":"wide/arc.jpg","qr":"qr/arc.png"},{"k":"tofu","name":"豆腐大战理想同学","sub":"寒冰冲刺 · 砧板生存","group":0,"title":"豆腐大战理想同学","url":"https://never5and.github.io/tofu/","mode":"wide","room":"tofu","thumb":"img/tofu.webp","cover":"menu/tofu.jpg","wide":"wide/tofu.jpg","qr":"qr/tofu.png"},{"k":"music","group":3,"name":"理想点歌台","title":"理想点歌台 · 理想 Vibe-2 · 稳稳地接住你","url":"https://never5and.github.io/lixiang-vibe-2/","sub":"双屏 MV · 两首可选","mode":"station","room":"music","thumb":"img/music.webp","cover":"menu/music.jpg","wide":"wide/music.jpg","qr":"qr/music.png"},{"k":"howl","group":3,"name":"哈尔的移动城堡","title":"风起四季 · 哈尔移动城堡","url":"https://never5and.github.io/howl-wayfarer/","sub":"风起四季 · 3D 漫游","mode":"castle","room":"howl","thumb":"img/howl.webp","cover":"menu/howl.jpg","wide":"wide/howl.jpg","qr":"qr/howl.png"},{"k":"beat","name":"节拍派对","sub":"20 关节奏挑战","group":0,"title":"理想同学 · 节拍派对！","url":"https://never5and.github.io/beat-party/","mode":"wide","room":"beat","thumb":"img/beat.webp","cover":"menu/beat.jpg","wide":"wide/beat.jpg","qr":"qr/beat.png"},{"k":"road","name":"末路狂飙","sub":"2026 狂潮车队","group":0,"title":"末路狂飙 · 2026 狂潮车队","url":"https://never5and.github.io/last-road-2026/","mode":"wide","room":"road","thumb":"img/road.webp","cover":"menu/road.jpg","wide":"wide/road.jpg","qr":"qr/road.png"},{"k":"wind","name":"风谷对决","sub":"双人攻塔","group":0,"title":"风谷对决 · 双人攻塔","url":"https://never5and.github.io/windvale-duel/","mode":"wide","room":"wind","thumb":"img/wind.webp","cover":"menu/wind.jpg","wide":"wide/wind.jpg","qr":"qr/wind.png"},{"k":"dash","name":"理想大逃亡","sub":"分屏竞速","group":0,"title":"理想大逃亡","url":"https://never5and.github.io/twin-dash/","mode":"wide","room":"dash","thumb":"img/dash.webp","cover":"menu/dash.jpg","wide":"wide/dash.jpg","qr":"qr/dash.png"},{"k":"roll","name":"理克理克","sub":"滚滚果园","group":0,"title":"Lico Rico理克理克","url":"https://never5and.github.io/rolling-orchard/","mode":"wide","room":"roll","thumb":"img/roll.webp","cover":"menu/roll.jpg","wide":"wide/roll.jpg","qr":"qr/roll.png"},{"k":"forest","name":"林间来信","sub":"四季驾驶","group":0,"title":"你的理想来信，请查收","url":"https://never5and.github.io/forest-letters-mega/","mode":"wide","room":"forest","thumb":"img/forest.webp","cover":"menu/forest.jpg","wide":"wide/forest.jpg","qr":"qr/forest.png"},{"k":"tv","name":"怪事 TV","sub":"双屏闪玩秀","group":0,"title":"怪事 TV · 双屏闪玩秀","url":"https://never5and.github.io/oddtv-twin/","mode":"wide","room":"tv","thumb":"img/tv.webp","cover":"menu/tv.jpg","wide":"wide/tv.jpg","qr":"qr/tv.png"},{"k":"studio","name":"回光照相馆","sub":"恐怖解谜 · 含惊吓与闪光","group":0,"title":"回光照相馆 · Afterimage","url":"https://never5and.github.io/afterimage-studio/","mode":"wide","room":"studio","thumb":"img/studio.webp","cover":"menu/studio.jpg","wide":"wide/studio.jpg","qr":"qr/studio.png"},{"k":"g1","name":"赤霄飞行队","sub":"飞行射击","group":1,"title":"赤霄飞行队","url":"https://never5and.github.io/ten-views-play/play/01.html","mode":"native","room":"arc01","thumb":"img/g1.webp","cover":"menu/g1.jpg","wide":"wide/g1.jpg","qr":"qr/g1.png"},{"k":"g2","name":"开拍！双响局","sub":"片场对战","group":1,"title":"开拍！双响局","url":"https://never5and.github.io/ten-views-play/play/02.html","mode":"native","room":"arc02","thumb":"img/g2.webp","cover":"menu/g2.jpg","wide":"wide/g2.jpg","qr":"qr/g2.png"},{"k":"g3","name":"漂移邮差","sub":"漂移竞速","group":1,"title":"漂移邮差","url":"https://never5and.github.io/ten-views-play/play/03.html","mode":"native","room":"arc03","thumb":"img/g3.webp","cover":"menu/g3.jpg","wide":"wide/g3.jpg","qr":"qr/g3.png"},{"k":"g4","name":"剪影急行","sub":"平台竞速","group":1,"title":"剪影急行","url":"https://never5and.github.io/ten-views-play/play/04.html","mode":"native","room":"arc04","thumb":"img/g4.webp","cover":"menu/g4.jpg","wide":"wide/g4.jpg","qr":"qr/g4.png"},{"k":"g5","name":"地下万物志","sub":"地底探索","group":1,"title":"地下万物志","url":"https://never5and.github.io/ten-views-play/play/05.html","mode":"native","room":"arc05","thumb":"img/g5.webp","cover":"menu/g5.jpg","wide":"wide/g5.jpg","qr":"qr/g5.png"},{"k":"g6","name":"百鬼渡","sub":"渡河守灯","group":1,"title":"百鬼渡","url":"https://never5and.github.io/ten-views-play/play/06.html","mode":"native","room":"arc06","thumb":"img/g6.webp","cover":"menu/g6.jpg","wide":"wide/g6.jpg","qr":"qr/g6.png"},{"k":"g7","name":"余烬铁城","sub":"潜行突围","group":1,"title":"余烬铁城","url":"https://never5and.github.io/ten-views-play/play/07.html","mode":"native","room":"arc07","thumb":"img/g7.webp","cover":"menu/g7.jpg","wide":"wide/g7.jpg","qr":"qr/g7.png"},{"k":"g8","name":"风脊信使","sub":"攀登山脊","group":1,"title":"风脊信使","url":"https://never5and.github.io/ten-views-play/play/08.html","mode":"native","room":"arc08","thumb":"img/g8.webp","cover":"menu/g8.jpg","wide":"wide/g8.jpg","qr":"qr/g8.png"},{"k":"g9","name":"温室回声","sub":"花房解谜","group":1,"title":"温室回声","url":"https://never5and.github.io/ten-views-play/play/09.html","mode":"native","room":"arc09","thumb":"img/g9.webp","cover":"menu/g9.jpg","wide":"wide/g9.jpg","qr":"qr/g9.png"},{"k":"g10","name":"九龙擂台","sub":"双人格斗","group":1,"title":"九龙擂台","url":"https://never5and.github.io/ten-views-play/play/10.html","mode":"native","room":"arc10","thumb":"img/g10.webp","cover":"menu/g10.jpg","wide":"wide/g10.jpg","qr":"qr/g10.png"},{"k":"lite","name":"理想大逃亡 · 兼容版","sub":"轻量画面","group":2,"title":"理想大逃亡","url":"https://never5and.github.io/twin-dash/lite/","mode":"wide","room":"dash","thumb":"img/lite.webp","cover":"menu/lite.jpg","wide":"wide/lite.jpg","qr":"qr/lite.png"},{"k":"five","name":"理克理克 · 五个世界","sub":"四十关版","group":2,"title":"Lico Rico理克理克 · 五个世界 · 四十关","url":"https://never5and.github.io/rolling-orchard-stage-1/five/","mode":"wide","room":"five","thumb":"img/five.webp","cover":"menu/five.jpg","wide":"wide/five.jpg","qr":"qr/five.png"},{"k":"valley","name":"理克理克 · 花吹谷","sub":"第一关试玩","group":2,"title":"Lico Rico理克理克 · 第一关 花吹谷","url":"https://never5and.github.io/rolling-orchard-stage-1/valley/","mode":"wide","room":"valley","thumb":"img/valley.webp","cover":"menu/valley.jpg","wide":"wide/valley.jpg","qr":"qr/valley.png"}]
-const hubCode='data:image/png;base64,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lpzFmaw4k7NYchZLVrxlvCUrlqz4jNyJJSuWrDiTs1hyFmey4kzOYslZLFnxlvGWrFiy4jNyJ5asWLLiTM5iyVmcyYozOYslZ7FkxVvGW7JiyYrPyJ1YsmLJijM5iyVncSYrzuQslpzFkhVvGW/JiiUrPiN3YsmKJSvO5CyWnMWZrDiTs1hyFktWvGW8JSs+I5+JM1mx5K04kzvxlqxYchbfZbwlKz4jn4kzWbHkrTiTO/GWrFhyFt9lvCUrPiOfiTNZseStOJM78ZasWHIW32W8JSs+I5+JM1mx5K04kzvxlqxYchbfZbwlKz4jn4kzWbHkrTiTO/GWrFhyFt9lvCUrPiOfiTNZseStOJM78ZasWHIW32W8JSs+I5+JM1mx5K04kzvxlqxYchbfZbwlKz4jn4kzWbHkrTiTO/GWrFhyFt9lvCUrPiOfiTNZseStOJM78ZasWHIW32W8JSs+I5+JM1mx5K04kzvxlqxYchbfZbwlKz4jn4kzWbHkrTiTO/GWrFhyFt9lvCUrPiOfiTNZseStOJM78ZasWHIW32W8JSs+I5+JM1mx5K04kzvxlqxYchbfZbwlKz4jn4kzWbHkrTiTO/GWrFhyFt9lvCUrPiOfiTNZseStOJM78ZasWHIW32W8JSs+I5+JM1mx5K04kzvxlqxYchbfZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJfciTvyVixZcSZ34kzO4i25E0tWvGV8l9yJO/JWLFlxJnfiTM7iLbkTS1a8ZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJfciTvyVixZcSZ34kzO4i25E0tWvGV8l9yJO/JWLFlxJnfiTM7iLbkTS1a8ZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJfciTvyVixZcSZ34kzO4i25E0tWvGV8l9yJO/JWLFlxJnfiTM7iLbkTS1a8ZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJfciTvyVixZcSZ34kzO4i25E0tWvGV8l9yJO/JWLFlxJnfiTM7iLbkTS1a8ZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJfciTvyVixZcSZ34kzO4i25E0tWvGV8l9yJO/JWLFlxJnfiTM7iLbkTS1a8ZXyX3Ik78lYsWXEmd+JMzuItuRNLVrxlfJesWHIWS1YsWXFHVixZsWTFmZzFkhVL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',hubAddress='https://never5and.github.io/ten-views-play/games/'
-const $=s=>document.querySelector(s), dialog=$('#preview'), list=$('#list')
-let group='all',current=0
-for(const [idx,g] of games.entries()){
- const card=document.createElement('article')
- card.dataset.id=g.k
- card.innerHTML='<a class="cover" target="_blank" rel="noopener noreferrer" href="'+g.url+'" aria-label="打开'+g.name+'"><img alt="" decoding="async"></a><div class="line"><div><h2><a target="_blank" rel="noopener noreferrer" href="'+g.url+'">'+g.name+'</a></h2><p>'+g.sub+'</p></div><div class="tools"><button data-kind="cover" title="放大主界面" aria-label="查看'+g.name+'的主界面"><svg aria-hidden="true"><use href="#zoom"/></svg></button><button data-kind="qr" title="扫码玩" aria-label="显示'+g.name+'的二维码"><svg aria-hidden="true"><use href="#code"/></svg></button></div></div>'
- const pic=card.querySelector('img')
- if(g.thumb&&idx>5)pic.loading='lazy'
- pic.src=g.thumb||g.cover
- for(const btn of card.querySelectorAll('button'))btn.onclick=()=>{current=idx;show(btn.dataset.kind);dialog.showModal();dialog.scrollTop=0}
- list.append(card)
-}
-function filter(){
- const search=$('#search').value.trim().toLowerCase()
- let n=0
- for(const [i,g] of games.entries()){
-  const match=(group==='all'||String(g.group)===group)&&[g.name,g.title,g.sub,g.url].join(' ').toLowerCase().includes(search)
-  list.children[i].hidden=!match
-  if(match)n++
+  </section>
+ </main>
+ <footer><span>请在安全驻车后游玩</span><span id="notice">仅在本机记住选择，换游戏无需重选</span></footer>
+ <div id="loading" role="status" hidden><div></div><b></b><span></span><button id="retry" hidden>重新打开</button></div>
+ <noscript>请启用 JavaScript 后重新打开。</noscript>
+<script>/* Original side profiles for the selector. No fonts, models or textures to fetch. */
+function carDrawing(family){
+ const specs={
+  L9:[1,1,'#6689af','#254569',239,489,29,564],
+  L8:[.969,.991,'#a8b7c0','#485664',232,466,28,555],
+  L7:[.985,.957,'#899d9b','#365151',239,451,28,542],
+  L6:[.944,.936,'#ada49a','#625443',224,429,29,541],
+  i9:[1.01,1,'#646c88','#2c2a41',224,439,24,542],
+  i8:[.984,.972,'#c0b5a8','#70635c',213,422,25,536],
+  i6:[.955,.906,'#68a7a6','#13505c',229,379,26,516],
+  MEGA:[1.035,1.04,'#acb4c0','#414758',198,467,10,562]
+ };
+ const [w,h,tone,shade,start,end,top,tail]=specs[family],mpv=family==='MEGA',ev=mpv||family[0]==='i';
+ const front=ev?99:128,A=mpv?184:ev?207:199,B=mpv?313:330,E=end+7;
+ const roof='M34 115Q39 99 63 94L'+front+' 83 Q'+(start-29)+' '+top+' '+(start+30)+' '+top+' C307 '+(top-4)+' '+(end-21)+' '+(top-5)+' '+end+' '+(top-1)+'Q'+(tail-29)+' '+(top+1)+' '+(tail+2)+' 91 L581 105 Q588 113 587 128 L585 165 576 179 545 186H65L31 174 26 133Z';
+ const glass='M'+(front+24)+' 82 Q'+(start-25)+' '+(top+7)+' '+(start+32)+' '+(top+7)+' C316 '+(top+2)+' '+(end-8)+' '+(top+1)+' '+end+' '+(top+5)+'Q'+(tail-40)+' '+(top+9)+' '+(tail-12)+' 79 Q475 89 323 88 L166 88Z';
+ let spokes='';
+ for(let a=0;a<360;a+=36)spokes+='<g transform="rotate('+a+')"><path fill="url(#spoke)" d="m-4-7-3-22 4-2L4-9z"/><path fill="#8290a2" d="m4-7 6-21 2 1-5 21z"/></g>';
+ const wheel='<circle r="42" fill="url(#rubber)"/><circle r="33" fill="#202b3a" stroke="#080f19" stroke-width="2"/><circle r="30" fill="#1d2939" stroke="#c2d0dc" stroke-width="1.4"/><circle r="23" fill="#424c5d" stroke="#647081"/><path d="M-17-15Q-30-3-19 14" stroke="#c8ced1" stroke-width="5" fill="none"/>'+spokes+'<circle r="8" fill="#17202f" stroke="#98a8be" stroke-width="2"/><path d="m-3 3 2-6h4l-2 6z" fill="#a2afc3"/>';
+ return '<svg viewBox="0 0 620 235" xmlns="http://www.w3.org/2000/svg" focusable="false">'+
+ '<defs><linearGradient id="body-col" x2="0" y2="1"><stop stop-color="#f5fbff"/><stop offset=".055" stop-color="'+tone+'"/><stop offset=".32" stop-color="'+tone+'"/><stop offset=".392" stop-color="#f7fdff"/><stop offset=".46" stop-color="'+tone+'"/><stop offset=".7" stop-color="'+shade+'"/><stop offset=".86" stop-color="'+tone+'"/><stop offset=".96" stop-color="'+shade+'"/></linearGradient>'+
+ '<linearGradient id="window-col" x2="0.23" y2="1"><stop stop-color="#0b1928"/><stop offset=".51" stop-color="#33475a"/><stop offset=".55" stop-color="#24354a"/><stop offset="1" stop-color="#0c1726"/></linearGradient>'+
+ '<linearGradient id="spoke"><stop stop-color="#798595"/><stop offset=".45" stop-color="#f0f6ff"/><stop offset="1" stop-color="#b1bdc9"/></linearGradient>'+
+ '<radialGradient id="rubber"><stop offset=".75" stop-color="#0d1520"/><stop offset=".88" stop-color="#273141"/><stop offset="1" stop-color="#0e1620"/></radialGradient>'+
+ '<radialGradient id="shadow"><stop stop-color="#031a33" stop-opacity=".72"/><stop offset=".84" stop-color="#001630" stop-opacity=".26"/><stop offset="1" stop-color="#00162b" stop-opacity="0"/></radialGradient>'+
+ '<clipPath id="glass"><path d="'+glass+'"/></clipPath><g id="rim">'+wheel+'</g></defs>'+
+ '<g transform="translate(310 205) scale('+w+' '+h+') translate(-310 -205)">'+
+ '<ellipse cx="309" cy="201" rx="302" ry="24" fill="url(#shadow)"/><ellipse cx="311" cy="204" rx="230" ry="4" fill="#071623" opacity=".68"/>'+
+ '<path d="M58 144h505l-21 46H79z" fill="#111a27"/>'+
+ '<path d="'+roof+'" fill="url(#body-col)" stroke="'+shade+'" stroke-width="1.7"/>'+
+ '<path d="M36 111C115 96 228 107 371 102L580 99M97 163Q235 179 547 160" fill="none" stroke="#e5f1fd" stroke-opacity=".48" stroke-width="1.3"/>'+
+ '<path d="M40 122 91 104 572 99 583 112 397 125Q170 102 40 122" opacity=".16" fill="'+shade+'"/>'+
+ '<path d="'+glass+'" stroke="#0a131c" stroke-width="4" fill="url(#window-col)"/>'+
+ '<g clip-path="url(#glass)"><path d="M140 35h440v34Q429 40 140 77" fill="#94acc0" opacity=".22"/><path d="M202 27h28l44 66h-24zm131-8h48l38 76h-50zm122-9h64l26 72h-42z" fill="#fafcff" opacity=".09"/>'+
+ '<path d="M'+B+' 88l-7-68m117 71-28-80M'+A+' 89l-38-59" stroke="#0c1724" stroke-width="10"/></g>'+
+ '<path d="M'+(front+16)+' 85 Q300 97 '+(tail-13)+' 83" fill="none" stroke="#d9ebf6" stroke-width="2"/>'+
+ '<path d="M'+(start+30)+' '+(top+1)+' q84-8 '+(end-start-31)+'-3" fill="none" stroke="#182535" stroke-width="3"/>'+
+ (!mpv?'<path d="M268 '+top+'q6-12 22-10l22 6v5" fill="#192537"/><path d="M272 '+(top-6)+'l16-2" stroke="#acc7df" stroke-width="2"/>':'')+
+ '<path d="M'+E+' '+top+'l'+(ev?16:54)+' 2-14 7z" fill="#1a2739"/>'+
+ '<path d="M207 89Q182 117 199 169l7 4h195l29-40 24-20-6-26M332 90l-1 82" stroke="'+shade+'" stroke-opacity=".84" stroke-width="1.45" fill="none"/>'+
+ '<path d="M193 87 188 77Q188 72 207 73q10 0 13 9l-5 5-14 1-4 4-8 1z" fill="#0e1a27"/><path d="M191 78q8-9 24-2l2 4z" fill="'+tone+'"/>'+
+ '<path d="M288 107h23m89 0h23" stroke="'+shade+'" stroke-width="5" stroke-linecap="round"/><path d="M288 106h23m89 0h23" stroke="#d4e4f3" stroke-width="1.6"/>'+
+ '<path d="M45 103l45-8-36 10-12 4zm-12 20 26-2-4 25-20-2zM530 100l47-1 9 9-49-3z" fill="#182438"/>'+
+ '<path d="m43 104 39-7m-46 29 17-1-2 6-16 3" fill="none" stroke="#f5ffff" stroke-width="3"/><path d="M538 102h42" stroke="#ff5049" stroke-width="3.5"/>'+
+ '<path d="M27 152 74 166 560 170l26-17v16l-12 11-34 11H81l-47-15z" fill="#12202f"/><path d="M192 182h240M39 171l32 9m484 1 24-9" fill="none" stroke="url(#spoke)" stroke-width="3"/>'+
+ '<path d="M74 177a54 54 0 1 1 105 0M441 177a54 54 0 1 1 105 0" fill="#111929" stroke="'+shade+'" stroke-width="2"/>'+
+ '<path d="M71 171a56 56 0 1 1 111 0M438 171a56 56 0 1 1 111 0" fill="none" stroke="#dceaf6" stroke-opacity=".48" stroke-width="1.5"/>'+
+ '<use href="#rim" transform="translate(126 163)"/><use href="#rim" transform="translate(493 163)"/></g></svg>';
+}</script>
+<script>(function(){
+ 'use strict';
+ if(document.documentElement.classList.contains('jump'))return;
+ const $=id=>document.getElementById(id),C=N5Cars,S=CarStart,old=C.selected;
+ const app=S.lobby?'进入游戏厅':S.key==='music'?'进入点歌台':S.key==='howl'?'进入城堡':'进入游戏';
+ const active=new Map(),families=$('families'),years=$('years');
+ let family='',choice;
+ if(old?.family)active.set(old.family,old);
+ const next=$('enter'),single=$('single'),result=$('result');
+ function tick(){return '<svg viewBox="0 0 24 24" aria-hidden="true" class="tick"><circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-6"/></svg>'}
+ function screen(wide){return '<svg viewBox="0 0 32 17" aria-hidden="true">'+(wide?'<rect x="1" y="1" width="30" height="15" rx="3"/>':'<rect x="1" y="1" width="14" height="15" rx="2.5"/><rect x="17" y="1" width="14" height="15" rx="2.5"/>')+'</svg>'}
+ function show(){
+  const wide=choice?.screen==='wide',link=choice&&!wide&&!S.file&&!S.editor;
+  single.hidden=!link;next.disabled=!choice;
+  $('follow').hidden=S.file||S.editor||!!wide;
+  for(const b of years.children)b.setAttribute('aria-pressed',String(b.dataset.model===choice?.id));
+  const action=!choice?'请选择年款':S.editor?(S.paired&&wide?'断开双屏，使用大连屏':'保存车型'):link?'连接双联屏':app;
+  next.querySelector('span').textContent=action;
+  next.dataset.link=link?'1':'0';
+  result.innerHTML=choice?screen(wide)+'<strong>'+choice.layout+'</strong><span>'+(
+   choice.chip===8155?'流畅优先':choice.chip===8295?'均衡画质':'高清画质')+'</span>':
+   '<span>选好年款后，自动匹配屏幕和画质</span>';
+  if(choice&&S.file&&!wide)result.lastElementChild.textContent+=' · 本屏';
+  if(choice&&S.paired&&!wide)result.lastElementChild.textContent+=' · 两屏同步';
+  $('scene').dataset.display=choice?.screen||'';
+  const demo=$('example'),few=years.childElementCount<4;
+  demo.hidden=!few;
+  demo.dataset.screen=choice?.screen||'';
+  demo.querySelector('span').textContent=!choice?'按年款匹配前排屏幕':wide?'一整块大连屏，无需配对':'双联屏可拼接，也可只用本屏';
  }
- $('#empty').hidden=!!n
-}
-for(const btn of document.querySelectorAll('[data-group]'))btn.onclick=()=>{
- group=btn.dataset.group
- for(const el of document.querySelectorAll('[data-group]'))el.setAttribute('aria-pressed',String(el===btn))
- filter()
-}
-$('#search').oninput=filter
-function show(type){
- const g=games[current]
- dialog.querySelector('.row').hidden=false
- $('#link').removeAttribute('download')
- $('#link').firstChild.nodeValue=g.group===3?'打开体验':'开始游戏'
- dialog.classList.toggle('isQR',type==='qr')
- $('#title').textContent=g.name
- $('#link').href=g.url
- $('#address').textContent=g.url
- $('#address').hidden=type!=='qr'
- $('#detail').src=g[type]
- $('#detail').alt=g.name+({wide:'大连屏主菜单',cover:'主菜单',qr:'试玩二维码'})[type]
- for(const el of document.querySelectorAll('[data-view]'))el.setAttribute('aria-pressed',String(el.dataset.view===type))
-}
-const share=document.createElement('button')
-share.className='share'
-share.setAttribute('aria-label','显示游戏厅二维码')
-share.title='显示游戏厅二维码'
-share.innerHTML='<svg aria-hidden="true"><use href="#code"/></svg><span>分享游戏厅</span>'
-$('.brand').append(share)
-share.onclick=()=>{
- dialog.classList.add('isQR')
- $('#title').textContent='扫码打开游戏厅'
- $('#address').textContent=hubAddress
- $('#address').hidden=false
- $('#detail').src=hubCode
- $('#detail').alt='游戏厅二维码'
- dialog.querySelector('.row').hidden=true
- $('#link').href=hubAddress+'all.png'
- $('#link').firstChild.nodeValue='下载全部入口二维码'
- $('#link').download='扫码游戏厅.png'
- dialog.showModal()
- dialog.scrollTop=0
-}
-$('.close').onclick=()=>dialog.close()
-for(const el of document.querySelectorAll('[data-view]'))el.onclick=()=>show(el.dataset.view)
-dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()}}
-</script>
-<script src="peer.js?v=3"></script>
-<script src="wire.js?v=4"></script>
-<script src="controls.js?v=3"></script>
-<script src="panorama.js?v=4"></script>
-<script src="lounge.js?v=4"></script>
-<script src="pad.js?v=3"></script>
+ function select(item){
+  choice=item;
+  if(item)active.set(family,item);
+  show();
+ }
+ function change(f){
+  if(f===family)return;
+  family=f;
+  for(const b of families.children)b.setAttribute('aria-pressed',String(b.dataset.family===f));
+  $('family').textContent='理想 '+f+' 年款';
+  const rows=C.rows.filter(r=>r.family===f).reverse();
+  years.innerHTML='';years.dataset.rows=rows.length;
+  for(const r of rows){
+   const b=document.createElement('button');b.type='button';b.dataset.model=r.id;
+   b.innerHTML='<b>'+r.year+' 款</b><span><small><time datetime="'+r.date+'">'+r.date.replace(/-/g,'.')+'</time> 上市</small></span>'+tick();
+   b.onclick=()=>select(r);years.appendChild(b);
+  }
+  $('vehicle').innerHTML=carDrawing(f);
+  select(active.get(f)||(rows.length===1?rows[0]:null));
+ }
+ for(const f of new Set(C.rows.map(r=>r.family))){
+  const b=document.createElement('button');b.type='button';b.dataset.family=f;
+  b.textContent=f;b.onclick=()=>change(f);families.appendChild(b);
+ }
+ next.onclick=()=>S.go(choice,next.dataset.link==='1',false,true);
+ single.onclick=()=>S.go(choice,false,false,true);
+ for(const id of ['phone','pc']){
+  $(id).onclick=()=>S.go(C.get(id),S.dual,false,true);
+  $(id).title='最佳画质 · 按屏幕原生分辨率显示';
+ }
+ $('follow').onclick=()=>S.go(C.other,true,true,true);
+ $('close').hidden=!S.editor;
+ $('close').onclick=()=>parent.Never5andLounge.vehicle(window,'');
+ if(S.editor){
+  addEventListener('keydown',e=>{if(e.key==='Escape')$('close').click()});
+  $('notice').textContent=S.paired?'换成双联屏车型后，连接会保留':'下次打开游戏时按新车型适配';
+ }
+ if(old?.family||old?.best)$('saved').textContent='上次选择 '+old.title;
+ change(old?.family||'L9');
+})();</script>
 </body>
 </html>
