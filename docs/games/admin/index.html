@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; frame-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://never5and.github.io https://0.peerjs.com wss://0.peerjs.com https://*.peerjs.com wss://*.peerjs.com">
+<title>游戏厅管理 · 拉少年下水</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css?v=1">
+<script defer src="../catalog-core.js?v=shelf1"></script>
+<script defer src="service.js?v=1"></script>
+<script defer src="app.js?v=1"></script>
+<script defer src="dialogs.js?v=1"></script>
+<script defer src="pair.js?v=1"></script>
+</head>
+<body>
+<aside id="sidebar">
+ <div class="brand"><img src="logo.svg" width="42" height="42" alt=""><div>游戏厅管理<small>拉少年下水</small></div></div>
+ <nav class="nav" aria-label="后台导航">
+  <span>内容管理</span>
+  <button data-page="games" aria-current="page"><i data-i="Gamepad2"></i>游戏列表<b id="side-count">12</b></button>
+  <button data-page="categories"><i data-i="LayoutGrid"></i>分类管理</button>
+  <button data-page="tags"><i data-i="Tags"></i>标签管理</button>
+  <span>发布与备份</span>
+  <button data-page="history"><i data-i="History"></i>发布记录</button>
+  <button data-act="backup" class="more-side"><i data-i="FileJson"></i>导入与导出</button>
+ </nav>
+ <div class="side-bottom">
+  <button data-act="pair"><i data-i="MonitorSmartphone"></i>跨设备编辑</button>
+  <a href="https://never5and.github.io/ten-views-play/games/" target="_blank" rel="noopener noreferrer"><i data-i="ExternalLink"></i>打开游戏厅</a>
+  <button id="account" data-act="account"><span class="avatar">N</span><span id="owner">发布账号<small>本机草稿</small></span><i data-i="ChevronRight"></i></button>
+ </div>
+</aside>
+<main>
+ <header class="top">
+  <div class="mobile-brand"><img src="logo.svg" width="32" height="32" alt="">游戏厅管理</div>
+  <div class="crumb"><i data-i="SquareStack"></i><span>游戏厅</span><i data-i="ChevronRight"></i><b id="section-name">游戏列表</b></div>
+  <div class="actions">
+   <button class="status" id="status" data-act="sync" title="检查线上版本"><i data-i="LoaderCircle"></i>读取目录中</button>
+   <button class="button" data-act="preview"><i data-i="Eye"></i>预览<span class="desk-only">大厅</span></button>
+   <button id="publish" class="button primary" data-act="publish"><i data-i="CloudUpload"></i>发布<span class="desk-only">更改</span></button>
+   <button class="icon-btn mobile-only" data-act="tools" aria-label="更多工具" title="更多工具"><i data-i="Ellipsis"></i></button>
+  </div>
+ </header>
+ <div id="content">
+  <div id="notice" hidden role="status"></div>
+  <div class="heading">
+   <div><div class="heading-line"><h1 id="heading">游戏列表</h1><span class="total" id="total">12</span></div>
+    <p id="hint">拖动左侧手柄调整展示顺序，发布后玩家可见。</p></div>
+   <div class="edit-tools"><button id="create" class="button primary" hidden></button><div class="history-tools">
+    <button class="icon-btn" data-act="undo" aria-label="撤销" title="撤销 Ctrl+Z" disabled><i data-i="Undo2"></i></button>
+    <button class="icon-btn" data-act="redo" aria-label="重做" title="重做 Ctrl+Shift+Z" disabled><i data-i="Redo2"></i></button>
+   </div></div>
+  </div>
+  <section id="games">
+   <div class="filters">
+    <label class="search"><i data-i="Search"></i><input type="search" id="find" aria-label="搜索游戏" placeholder="搜索游戏、分类或标签" maxlength="80" autocomplete="off"><kbd>/</kbd></label>
+    <div class="filter-row">
+     <label class="pick"><i data-i="LayoutGrid"></i><select id="category" aria-label="按分类筛选"><option value="">全部分类</option></select><i data-i="ChevronDown"></i></label>
+     <label class="pick"><i data-i="Tag"></i><select id="label" aria-label="按标签筛选"><option value="">全部标签</option></select><i data-i="ChevronDown"></i></label>
+     <label class="pick state"><select id="state" aria-label="按状态筛选"><option value="">全部状态</option><option value="show">已上架</option><option value="hide">已隐藏</option></select><i data-i="ChevronDown"></i></label>
+    </div>
+   </div>
+   <div id="subset" class="subset" hidden></div>
+   <div class="table">
+    <div class="table-head table-row"><label class="check" title="全选当前列表"><input type="checkbox" id="all" aria-label="全选当前列表"></label><span class="rank-header">顺序</span><span>游戏名称</span><span>分类</span><span>标签</span><span>上架</span><span class="action-head">操作</span></div>
+    <div id="rows" aria-label="游戏顺序" role="list"><div class="skeleton"></div></div>
+    <div class="table-footer" id="table-footer"></div>
+   </div>
+   <div id="batch" hidden></div>
+  </section>
+  <section id="categories" hidden></section>
+  <section id="tags" hidden></section>
+  <section id="history" hidden></section>
+ </div>
+</main>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<dialog id="review" aria-label="游戏厅预览"></dialog>
+<div id="popover" class="popover" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input id="import" type="file" accept=".json,application/json" hidden>
+<noscript>请启用 JavaScript 后管理游戏厅。</noscript>
+</body>
+</html>
