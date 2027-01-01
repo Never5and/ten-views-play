@@ -1,0 +1,456 @@
+/* Both screens keep the shelf alive. Games borrow a new data channel for
+   each selection. Only locally defined title IDs are accepted from the peer. */
+(function(){
+'use strict';
+const W=window.TwinWire,q=s=>document.querySelector(s),id=k=>document.getElementById(k);
+const open=id('connect-lobby'),panel=id('linker'),pin=id('pin'),action=id('link-now');
+const stage=id('theater'),holder=id('playing'),waiting=id('stage-wait'),tip=id('session-tip');
+const local=document.documentElement.dataset.edition==='local';
+const byKey=new Map(games.map(g=>[g.k,g]));
+const route=new Map(games.map(g=>[g.k,new URL(g.url,location.href)]));
+for(const [key,name] of [['duet','理想 Vibe-2'],['steady','稳稳地接住你']]){
+  byKey.set(key,{...byKey.get('music'),k:key,name,mode:'film',room:key});
+  route.set(key,new URL(key+'/',route.get('music')));
+}
+const pinKey='n5.twin-session.v2';
+const search=new URLSearchParams(location.search);
+let target=games.find(g=>g.k===search.get('game'))?.k||'',peerLow=false;
+const low=()=>N5Display.low||peerLow;
+function profile(){
+ for(const b of document.querySelectorAll('[data-perf]'))b.setAttribute('aria-pressed',String(b.dataset.perf===N5Display.pref));
+ id('render-note').textContent=game?'下次打开游戏生效':low()?(peerLow&&!N5Display.low?'另一屏已开启流畅':'流畅 · 30 帧目标'):'跟随游戏画质';
+}
+id('profiles').onclick=e=>{
+ const b=e.target.closest('[data-perf]');if(!b)return;
+ N5Display.set(b.dataset.perf);profile();
+ const address=new URL(location.href);
+ if(address.searchParams.has('perf')){address.searchParams.delete('perf');history.replaceState(history.state,'',address)}
+ if(ready())sent(['profile',N5Display.low]);
+};
+window.addEventListener('n5profile',()=>{
+ profile();
+ if(ready())sent(['profile',N5Display.low]);
+});
+const sideText=()=>seat?'右屏':'左屏';
+let state='idle',seat=0,code='',ticket='',attempt=0,wire=null,restoring=false,started=0;
+let game=null,round=0,returnFocus=null,backLive=false,quiet=false,tipTimer=0,restoreTimer=0;
+let nextCode=W.pin(),rightCode='',isHistory=false;
+const ready=()=>state==='paired'&&wire?.active;
+const sent=data=>wire?.active&&wire.send(data);
+const say=(text,danger=false)=>{id('pair-status').textContent=text;id('pair-status').dataset.error=String(danger)};
+const clean=v=>String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(0,4);
+function toast(text,ttl=3300){
+  tip.textContent=text;tip.hidden=!text;
+  clearTimeout(tipTimer);tipTimer=setTimeout(()=>tip.hidden=true,ttl);
+}
+function remember(){
+  if(!ready()||!W.validToken(ticket))return;
+  try{sessionStorage.setItem(pinKey,JSON.stringify({seat,code,ticket,expires:Date.now()+125000}))}catch{}
+}
+function forget(){try{sessionStorage.removeItem(pinKey)}catch{}}
+function bare(){
+  open.dataset.state=ready()?'paired':state==='idle'?'idle':'waiting';
+  const label=ready()?'已联动 · '+sideText():state==='idle'?'双联屏':restoring?'恢复中':'正在配对';
+  open.querySelector('span').textContent=label;
+  open.title=ready()?'管理双联屏连接':'双联屏';
+  open.setAttribute('aria-label',open.title+(ready()?'，'+sideText():''));
+  id('shelf-guide').textContent=ready()?'两块屏已联动。点任意封面一起进入，返回大厅后可以直接换游戏。':
+    (state==='idle'?'点封面直接打开，或先连双屏，换游戏不用再配对。':'正在等待另一屏。点右上角查看连接。');
+  document.documentElement.classList.toggle('paired',!!ready());
+}
+function seats(){
+  const idle=state==='idle',right=!!seat;
+  id('seat-left').setAttribute('aria-pressed',String(!right));
+  id('seat-right').setAttribute('aria-pressed',String(right));
+  id('seat-right').disabled=id('seat-left').disabled=!idle;
+  id('roll-pin').hidden=!idle||right;pin.readOnly=!idle||!right;
+  id('digits').hidden=!idle||!right;
+  q('.pair-body').classList.toggle('typing',!id('digits').hidden);
+  id('pin-label').textContent=right?'输入左屏的四位投屏码':'左屏投屏码';
+  pin.value=idle?(right?rightCode:nextCode):code;
+  action.disabled=idle&&right&&rightCode.length!==4;
+  action.textContent=idle?(right?'加入左屏':'开始配对'):(restoring?'停止恢复':'取消配对');
+  if(idle)say(right?'看左屏，输入相同的四位数字。':'点「开始配对」，再让右屏输入上面的数字。');
+}
+function manage(){
+  bare();
+  profile();
+  id('pair-intro').textContent=target?'配对成功后一起打开《'+byKey.get(target).name+'》的主菜单。':'配对一次，两屏拼成大连屏。进游戏后再选单人或双人。';
+  const linked=!!ready();
+  id('initial').hidden=linked;id('joined').hidden=!linked;
+  if(linked){
+    id('side-label').textContent='已联动 · '+sideText();
+    id('via').textContent=wire.path;
+    id('link-tip').textContent=game?'两屏正在体验《'+game.g.name+'》。返回大厅会保留连接。':'任一屏点选游戏，两边一起进入。换游戏时不需要再输投屏码。';
+    id('continue').textContent=game?'继续体验':'继续选游戏';
+    id('back-pair').hidden=!game;
+  }else seats();
+  id('consent-note').hidden=linked;
+  if(local)id('pair-net').textContent='两块屏打开同一台电脑提供的游戏厅地址，保持启动窗口开启。';
+}
+function settings(){
+  manage();if(!panel.open)panel.showModal();
+  panel.scrollTop=0;
+  (ready()?id('continue'):seat&&state==='idle'?pin:action).focus({preventScroll:true});
+}
+function choose(n){
+  if(state!=='idle')return;
+  seat=n;seats();
+  if(n)pin.focus({preventScroll:true});
+}
+function input(v){
+  if(!seat||state!=='idle')return;
+  rightCode=clean(v);pin.value=rightCode;action.disabled=rightCode.length!==4;
+  say(rightCode.length===4?'核对投屏码后加入左屏。':'看左屏，输入相同的四位数字。');
+}
+function drop(reason='',prominent=false){
+  attempt++;clearTimeout(restoreTimer);
+  const c=wire;wire=null;state='idle';ticket='';code='';restoring=false;peerLow=false;forget();
+  c?.close();unload(true);round=0;nextCode=W.pin();rightCode='';
+  manage();
+  if(reason){if(panel.open||prominent){settings();say(reason,true)}else toast(reason)}
+}
+function begin(){
+  if(state!=='idle')return;
+  const next=clean(pin.value);
+  if(next.length!==4){say('请输入四位数字。',true);return}
+  code=next;ticket='';restoring=false;started=Date.now();dial();
+}
+function restore(){
+  if(!ticket||!W.validToken(ticket)||!seat&&seat!==0)return;
+  if(!restoring)started=Date.now();
+  restoring=true;state='waiting';wire?.drop();wire=null;attempt++;round=0;
+  unload(true);manage();
+  if(Date.now()-started>55000){drop('未能恢复连接。请两边重新配对。',true);return}
+  say('正在恢复与另一屏的连接…');
+  toast('正在恢复双联屏…',5800);
+  clearTimeout(restoreTimer);restoreTimer=setTimeout(dial,700+Math.floor(Math.random()*350));
+}
+function dial(){
+  const gen=++attempt;
+  state='waiting';manage();
+  say(restoring?'正在恢复与另一屏的连接…':seat?'正在寻找左屏…':'等待右屏加入，投屏码 '+code);
+  wire=W.dial({seat,room:restoring?ticket:code,relay:local,
+    report:msg=>{if(attempt===gen)say(msg)},
+    connected:c=>{
+      if(gen!==attempt)return c.drop();
+      wire=c;state='greeting';
+      if(!seat){
+        if(!restoring)ticket=W.token();
+        sent(['welcome',ticket,code,[target,N5Display.low]]);
+      }
+      setTimeout(()=>{if(attempt===gen&&state==='greeting')drop('版本不一致，请两边刷新后重试。',true)},8500);
+    },
+    received:m=>{if(gen===attempt)packet(m)},
+    ended:(msg,retry,wasLive)=>{
+      if(gen!==attempt)return;
+      if(ticket&&(retry||restoring&&!wasLive)){restore();return}
+      drop(msg,!wasLive);
+    }
+  });
+  if(restoring)setTimeout(()=>{if(attempt===gen&&!ready())drop('未能恢复连接。请两边重新配对。',true)},Math.max(1000,56000-(Date.now()-started)));
+}
+function joined(data){
+  const remote=Array.isArray(data)&&games.some(g=>g.k===data[0])?data[0]:'';
+  peerLow=Array.isArray(data)&&data[1]===true;
+  const conflict=!!target&&!!remote&&remote!==target;
+  const next=conflict?'':target||remote;
+  target='';
+  const again=restoring;restoring=false;state='paired';round=0;
+  if(search.has('dual')||search.has('game')){
+    const u=new URL(location.href);u.searchParams.delete('dual');u.searchParams.delete('game');
+    history.replaceState(history.state,'',u);
+  }
+  clearTimeout(restoreTimer);remember();manage();
+  if(panel.open)panel.close();
+  toast(conflict?'所选游戏不同。已配对，请重新选择一款游戏。':(again?'联动已恢复':'双联屏已连接')+' · '+sideText()+'，任选一款一起进入。');
+  if(next&&!again&&!seat)request(next);
+}
+function packet(m){
+  if(!Array.isArray(m))return;
+  const [op,n,v,p]=m;
+  if(state==='greeting'){
+    if(seat&&op==='welcome'&&W.validToken(n)&&(!restoring||n===ticket)&&v===code){
+      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low]]);joined(p);
+    }else if(!seat&&op==='welcome-ok'&&n===ticket)joined(v);
+    return;
+  }
+  if(!ready())return;
+  if(op==='refresh'){restore();return}
+  if(op==='profile'&&typeof n==='boolean'){
+   peerLow=n;profile();
+   return;
+  }
+  if(!Number.isSafeInteger(n)||n<0)return;
+  if(op==='request'&&!seat&&n===round&&allowed(v)){dispatch(v);return}
+  if(op==='launch'&&seat&&n===round+1&&allowed(v)&&p&&Number.isInteger(p.seed)&&
+    Array.isArray(p.saved)&&p.saved.length<=128&&typeof p.low==='boolean'){loadTitle(v,n,p);return}
+  if(op==='home'&&n===round){unload(true);return}
+  if(!game||game.n!==n)return;
+  const a=game;
+  if(op==='ready'){a.peerReady=true;prepare(a)}
+  else if(op==='controls'&&a.live&&a.g.mode==='wide'&&!id('pad-help').hidden){
+    a.frame?.contentWindow.CarArcade?.openHelp();
+  }
+  else if(op==='ribbon'&&a.live&&typeof v==='boolean')ribbon(v);
+  else if(op==='go'&&seat&&a.start&&!a.live)run(a);
+  else if(op==='game'&&a.live){
+    if(a.channel?.onmessage){
+      try{a.channel.onmessage(v)}catch(err){failed(a,'同步中断，请重新加载。')}
+    }else if(a.queue.length<40)a.queue.push(v);
+  }else if(op==='error')failed(a,'另一屏未能加载，可以重试或一起返回大厅。',false);
+}
+function allowed(key){
+  if(typeof key!=='string'||!byKey.has(key))return false;
+  if(!game)return key!=='duet'&&key!=='steady';
+  if(game.g.k===key)return game.problem;
+  if(game.g.k==='music')return key==='duet'||key==='steady';
+  return game.g.mode==='film'&&key==='music';
+}
+function request(key){
+  if(!ready()||!allowed(key))return;
+  if(seat)sent(['request',round,key]);
+  else dispatch(key);
+}
+function dispatch(key){
+  const n=round+1;
+  const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low()};
+  if(sent(['launch',n,key,p]))loadTitle(key,n,p);
+}
+function home(){
+  if(!game)return;
+  sent(['home',round]);unload(true);
+}
+function unload(back){
+  const a=game;
+  if(!a)return;
+  game=null;clearTimeout(a.timeout);clearTimeout(a.slow);
+  if(panel.open)panel.close();
+  try{a.release?.()}catch{}
+  try{a.unfit?.()}catch{}
+  holder.replaceChildren();a.start=null;a.channel=null;
+  if(!back)return;
+  stage.hidden=true;document.documentElement.classList.remove('in-show');
+  id('root').inert=false;q('.ribbon').hidden=false;id('reveal').hidden=true;
+  if(isHistory&&history.state?.n5stage){quiet=true;history.back()}
+  isHistory=false;
+  if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
+  returnFocus=null;manage();
+}
+function failed(a,text,notify=true){
+  if(game!==a||a.problem)return;
+  a.problem=true;clearTimeout(a.timeout);clearTimeout(a.slow);
+  if(notify)sent(['error',a.n]);
+  waiting.hidden=false;id('retry-title').hidden=false;
+  id('wait-note').textContent=text;
+  q('.ribbon').hidden=false;id('reveal').hidden=true;
+}
+function prepare(a){
+  if(a!==game||a.problem||a.live||!a.start)return;
+  if(!a.ready){a.ready=true;sent(['ready',a.n])}
+  if(!seat&&a.peerReady){if(sent(['go',a.n]))run(a);return}
+  if(!a.peerReady)id('wait-note').textContent='本屏已就绪，等待另一屏…';
+}
+function run(a){
+  if(game!==a||a.live||a.problem)return;
+  a.live=true;
+  clearTimeout(a.timeout);clearTimeout(a.slow);
+  const active=()=>ready()&&game===a&&a.live&&!a.problem;
+  let onmessage=null;
+  const ch=a.channel={seat,code,lobby:true,
+    get path(){return wire?.path||''},get rtt(){return wire?.rtt||0},
+    get active(){return !!active()},get buffered(){return wire?.buffered||0},
+    get onmessage(){return onmessage},
+    set onmessage(fn){
+      onmessage=fn;
+      if(typeof fn==='function')for(const data of a.queue.splice(0))fn(data);
+    },
+    menu:()=>{if(active())settings()},
+    close:()=>{if(active())home()},
+    send:m=>active()&&sent(['game',a.n,m])};
+  try{
+    const init=a.start(ch);
+    if(init?.catch)init.catch(()=>failed(a,'双屏启动失败，请重试。'));
+    if(game!==a||a.problem)return;
+    waiting.hidden=true;
+    a.frame?.focus({preventScroll:true});
+  }catch(err){failed(a,'双屏启动失败，请重试。')}
+}
+function register(source,name,fn){
+  const a=game;
+  if(!a||a.problem||a.start||a.frame?.contentWindow!==source||typeof fn!=='function'||a.g.room!==name)return false;
+  try{
+    if(source.location.origin!==location.origin||source.location.pathname!==a.path)return false;
+  }catch{return false}
+  a.start=fn;prepare(a);return true;
+}
+function seatOf(source,name){
+  if(!game||game.frame?.contentWindow!==source||game.g.room!==name||!ready())return -1;
+  try{return source.location.origin===location.origin&&source.location.pathname===game.path?seat:-1}
+  catch{return -1}
+}
+function init(source,k,device){
+ const a=game;
+ if(!a||a.release||a.g.mode!=='wide'||seatOf(source,a.g.room)<0||
+  k!==a.g.k&&!(k==='lite'&&a.g.k==='dash'))return false;
+ source.addEventListener('n5profile',()=>{
+   if(game===a&&device.low)id('seat-badge').querySelector('span').textContent=sideText()+' · 流畅';
+ });
+ a.release=TwinPanorama.install(source,device,{k:a.g.k,seat,seed:a.config.seed,saved:a.config.saved,
+   ready:fn=>register(source,a.g.room,fn),error:msg=>failed(a,msg)});
+ return true;
+}
+window.Never5andLounge=Object.freeze({register,seatOf,init,
+ pad:(source,yes)=>{if(game?.frame?.contentWindow===source&&ready())id('pad-help').hidden=!yes},
+ fullscreen:source=>{if(game?.frame?.contentWindow===source&&ready())maximize()},
+ settings:source=>{if(game?.frame?.contentWindow===source&&ready())settings()}});
+function loadTitle(key,n,config){
+  if(!ready())return;
+  const g=byKey.get(key),u=new URL(route.get(key==='dash'&&config.low?'lite':key));
+  if(!g||u.origin!==location.origin)return;
+  if(panel.open)panel.close();
+  if(id('preview').open)id('preview').close();
+  tip.hidden=true;
+  if(!game){
+    returnFocus=document.activeElement;
+    try{history.pushState({n5stage:true},'',location.href);isHistory=true}catch{}
+  }else unload(false);
+  round=n;
+  const a=game={g,n,config,path:u.pathname,start:null,ready:false,live:false,frame:null,peerReady:false,problem:false,queue:[]};
+  id('root').inert=true;stage.hidden=false;document.documentElement.classList.add('in-show');
+  id('seat-badge').querySelector('span').textContent=sideText()+(config.low?' · 流畅':' · 已联动');
+  id('game-title').textContent=g.name;
+  id('pad-help').hidden=true;
+  q('.ribbon').hidden=false;id('reveal').hidden=true;
+  id('stage-cover').src=g.thumb;id('wait-name').textContent=g.name;
+  id('wait-note').textContent='正在为两块屏幕加载…';
+  waiting.hidden=false;id('retry-title').hidden=true;
+  a.slow=setTimeout(()=>{if(a===game&&!a.live&&!a.problem)id('wait-note').textContent=a.ready?'另一屏还在加载，请保持页面在前台。':'正在加载资源，首次打开需要一些时间。'},12000);
+  a.timeout=setTimeout(()=>failed(a,'载入时间过长。请检查网络并重试。'),100000);
+  const f=a.frame=document.createElement('iframe');
+  f.title=g.name+' · '+sideText();
+  f.allow='autoplay; fullscreen; gamepad';f.allowFullscreen=true;
+  f.referrerPolicy='no-referrer';
+  f.addEventListener('error',()=>failed(a,'打开失败，请检查网络。'));
+  f.addEventListener('load',()=>{
+    if(a!==game||a.problem)return;
+    let w,doc;
+    try{w=f.contentWindow;doc=f.contentDocument;if(!doc||w.location.origin!==location.origin)throw Error('Origin')}
+    catch{return failed(a,'当前页面不能载入，试试返回大厅后重新打开。')}
+    if(w.location.href==='about:blank')return;
+    if(w.location.pathname!==u.pathname){failed(a,'已离开当前游戏，请返回大厅。');return}
+    if(!doc.body||doc.title.includes('Page not found')){failed(a,'游戏页面暂时不可用，请重试。');return}
+    if(g.mode==='station'||g.mode==='film'){
+      doc.addEventListener('click',e=>{
+        const t=e.target.closest?.('a[data-single],a#songs');
+        if(!t)return;
+        const key=t.id==='songs'?'music':t.dataset.single;
+        if(!['music','duet','steady'].includes(key))return;
+        e.preventDefault();e.stopImmediatePropagation();request(key);
+      },true);
+    }
+    if(g.mode==='station'){
+      a.start=()=>{};prepare(a);
+    }else if(g.mode==='castle'){
+      const js=doc.createElement('script');
+      js.src=new URL('castle.js?v=3',location.href).href;
+      js.onerror=()=>failed(a,'城堡双屏组件加载失败。');
+      doc.body.appendChild(js);
+    }else if(g.mode==='wide'&&!a.release){
+      failed(a,'此游戏仍为旧版本，请刷新两屏后重试。');
+    }else if(!a.start&&!w.CarArcade&&g.mode==='native'){
+      failed(a,'游戏未能启动，请重新加载。');
+    }
+  });
+  u.searchParams.set('hall','2');
+  u.searchParams.set('v','panorama3');
+  if(config.low)u.searchParams.set('perf','8155');
+  f.src=u.href;holder.replaceChildren(f);
+  if(['wide','station'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat);
+}
+function selectLink(e){
+  const target=e.target.closest?.('a[href]');
+  if(!target||target.hasAttribute('download'))return;
+  const box=target.closest('article[data-id]');
+  const key=box?.dataset.id||(target.id==='link'?games[current]?.k:null);
+  if(!key)return;
+  if(!ready()){
+    if(state!=='idle'){e.preventDefault();settings()}
+    else if(N5Display.low||N5Display.pref==='full'){
+      const u=new URL(route.get(key==='dash'&&N5Display.low?'lite':key));
+      u.searchParams.set('perf',N5Display.low?'8155':'full');
+      target.href=u.href;
+    }else target.href=route.get(key).href;
+    return;
+  }
+  e.preventDefault();e.stopImmediatePropagation();request(key);
+}
+document.addEventListener('click',selectLink,true);
+document.addEventListener('auxclick',e=>{if(ready()&&e.button===1)selectLink(e)},true);
+open.onclick=settings;
+id('link-x').onclick=()=>panel.close();
+id('seat-left').onclick=()=>choose(0);
+id('seat-right').onclick=()=>choose(1);
+id('roll-pin').onclick=()=>{const old=nextCode;do{nextCode=W.pin()}while(old===nextCode);seats()};
+pin.oninput=()=>input(pin.value);
+pin.onfocus=()=>{if(!pin.readOnly)pin.select()};
+id('digits').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const k=b.dataset.key;
+  input(k==='clear'?'':k==='del'?rightCode.slice(0,-1):(rightCode.length===4?'':rightCode)+b.textContent);
+};
+action.onclick=()=>state==='idle'?begin():drop();
+id('continue').onclick=()=>panel.close();
+id('end-pair').onclick=()=>{panel.close();drop();toast('双联屏已断开。')};
+id('seat-badge').onclick=settings;
+id('pad-help').onclick=()=>{
+ if(!game?.live)return;
+ if(game.g.mode==='wide')sent(['controls',round]);
+ game.frame?.contentWindow.CarArcade?.openHelp();
+ game.frame?.focus({preventScroll:true});
+};
+id('back-pair').onclick=id('lobby-return').onclick=home;
+id('retry-title').onclick=()=>{if(game)request(game.g.k)};
+function ribbon(hide){
+ q('.ribbon').hidden=hide;id('reveal').hidden=!hide;
+ game?.frame?.focus({preventScroll:true});
+}
+function maximize(){
+ const hide=!q('.ribbon').hidden;
+ if(game?.live)sent(['ribbon',round,hide]);
+ ribbon(hide);
+}
+id('maximize').onclick=id('reveal').onclick=maximize;
+panel.addEventListener('close',()=>{if(game?.live)game.frame?.focus({preventScroll:true})});
+document.addEventListener('keydown',e=>{
+  if(!panel.open||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(state==='idle'&&seat&&e.key==='Enter'&&clean(pin.value).length===4){e.preventDefault();begin();return}
+  if(e.target===pin||!seat||state!=='idle')return;
+  if(/^\d$/.test(e.key)){e.preventDefault();input((rightCode.length>=4?'':rightCode)+e.key)}
+  if(e.key==='Backspace'){e.preventDefault();input(rightCode.slice(0,-1))}
+},true);
+window.addEventListener('popstate',()=>{
+  if(quiet){quiet=false;return}
+  if(game){isHistory=false;home()}
+  else if(history.state?.n5stage)history.replaceState(null,'',location.href);
+});
+function restoreTab(){
+  let saved=null;
+  try{saved=JSON.parse(sessionStorage.getItem(pinKey)||'null')}catch{}
+  if(saved&&[0,1].includes(saved.seat)&&W.validToken(saved.ticket)&&/^\d{4}$/.test(saved.code)&&Date.now()<saved.expires){
+    seat=saved.seat;code=saved.code;ticket=saved.ticket;restoring=false;restore();return true;
+  }
+  forget();return false;
+}
+addEventListener('pagehide',()=>{
+  if(ready()){remember();sent(['refresh'])}
+  attempt++;wire?.drop();wire=null;clearTimeout(restoreTimer);
+  if(game){isHistory=false;unload(true)}
+  state='idle';
+});
+addEventListener('pageshow',e=>{if(e.persisted&&state==='idle'){bare();restoreTab()}});
+setInterval(remember,30000);
+if(history.state?.n5stage)history.replaceState(null,'',location.href);
+manage();
+if(!restoreTab()&&new URLSearchParams(location.search).has('dual'))settings();
+})();
