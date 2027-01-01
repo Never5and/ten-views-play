@@ -117,10 +117,10 @@ async function refreshBooks(){
  const controller=typeof AbortController!=='undefined'?new AbortController():null
  const timeout=setTimeout(()=>controller?.abort(),6500)
  try{
-  const dest=new URL('catalog.json',location.href)
-  // Keep every navigation and game resource on the mirror. Only the
-  // published ordering is refreshed in the background from the editor.
-  if(source.atMirror)dest.href=source.primary+'/ten-views-play/games/catalog.json'
+  // The mirror includes the editor's published catalog. Read it with the
+  // same share code as the games, including during a GitHub outage.
+  const path=new URL('catalog.json',location.href)
+  const dest=source.atMirror?source.cloud(path.pathname):path
   dest.searchParams.set('v',Math.floor(Date.now()/120000))
   const r=await fetch(dest,{cache:'no-store',credentials:'omit',signal:controller?.signal})
   if(!r.ok)throw Error('目录加载失败')

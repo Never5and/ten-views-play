@@ -306,7 +306,7 @@ function home(){
 function unload(back){
   const a=game;
   if(!a)return;
-  game=null;clearTimeout(a.timeout);clearTimeout(a.slow);
+  game=null;clearTimeout(a.timeout);clearTimeout(a.slow);clearTimeout(a.retryTimer);
   if(panel.open)panel.close();
   try{a.release?.()}catch{}
   try{a.unfit?.()}catch{}
@@ -321,7 +321,7 @@ function unload(back){
 }
 function failed(a,text,notify=true){
   if(game!==a||a.problem)return;
-  a.problem=true;clearTimeout(a.timeout);clearTimeout(a.slow);
+  a.problem=true;clearTimeout(a.timeout);clearTimeout(a.slow);clearTimeout(a.retryTimer);
   if(notify)sent(['error',a.n]);
   waiting.hidden=false;id('retry-title').hidden=false;
   id('wait-note').textContent=text;
@@ -336,7 +336,7 @@ function prepare(a){
 function run(a){
   if(game!==a||a.live||a.problem)return;
   a.live=true;
-  clearTimeout(a.timeout);clearTimeout(a.slow);
+  clearTimeout(a.timeout);clearTimeout(a.slow);clearTimeout(a.retryTimer);
   const active=()=>ready()&&game===a&&a.live&&!a.problem;
   let onmessage=null;
   const ch=a.channel={seat,code,lobby:true,
@@ -416,15 +416,36 @@ function loadTitle(key,n,config){
   f.title=g.name+' · '+sideText();
   f.allow='autoplay; fullscreen; gamepad';f.allowFullscreen=true;
   f.referrerPolicy='no-referrer';
-  f.addEventListener('error',()=>failed(a,'打开失败，请检查网络。'));
+  // A transient gateway error can be delivered as a normal iframe load.
+  // Retry just this unregistered frame on the original mirror. Do not touch
+  // the other seat, a live round, or any title that has already booted.
+  let retries=0;
+  function openError(text){
+    if(game!==a||a.problem||a.retryTimer)return;
+    if(!HallRoutes.atMirror||a.live||a.start||a.ready||a.release||retries>=2)return failed(a,text);
+    const link=new URL(f.src);
+    if(link.origin!==location.origin)return failed(a,text);
+    link.searchParams.set('retry',String(++retries));
+    id('wait-note').textContent=sideText()+'载入中断，正在重试（'+retries+'/2）…';
+    a.retryTimer=setTimeout(()=>{
+      a.retryTimer=0;
+      if(game!==a||a.problem||a.live||a.start||a.ready||a.release)return;
+      try{f.contentWindow.location.replace(link.href)}catch{f.src=link.href}
+    },(retries===1?650:1800)+seat*175);
+  }
+  f.addEventListener('error',()=>openError('打开失败，请检查网络。'));
   f.addEventListener('load',()=>{
     if(a!==game||a.problem)return;
     let w,doc;
     try{w=f.contentWindow;doc=f.contentDocument;if(!doc||w.location.origin!==location.origin)throw Error('Origin')}
-    catch{return failed(a,'当前页面不能载入，试试返回大厅后重新打开。')}
+    catch{return openError('当前页面不能载入，试试返回大厅后重新打开。')}
     if(w.location.href==='about:blank'||w.location.pathname===HallRoutes.bridge)return;
+    if(HallRoutes.atMirror&&!a.live&&(!doc.body||
+       (g.mode==='duel'?!doc.getElementById('world'):!w.N5Display))){
+      return openError('本屏暂时不能载入游戏，请检查网络后重试。');
+    }
     if(w.location.pathname!==u.pathname){failed(a,'已离开当前游戏，请返回大厅。');return}
-    if(!doc.body||doc.title.includes('Page not found')){failed(a,'游戏页面暂时不可用，请重试。');return}
+    if(!doc.body||doc.title.includes('Page not found'))return openError('游戏页面暂时不可用，请重试。');
     localScreenButtons(w,g.mode);
     if(g.k==='wind'||g.mode==='station'){
       const style=doc.createElement('style');
