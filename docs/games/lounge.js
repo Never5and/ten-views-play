@@ -119,7 +119,7 @@ function seats(){
 function manage(){
   bare();
   profile();
-  id('pair-intro').textContent=target?'配对成功后一起打开《'+byKey.get(target).name+'》的主菜单。':'配对一次，两屏拼成大连屏。进游戏后再选单人或双人。';
+  id('pair-intro').textContent=target==='western'?'配对后进入对决，左屏是西部快枪手，右屏是理想同学。':target?'配对成功后一起打开《'+byKey.get(target).name+'》的主菜单。':'配对一次，两屏拼成大连屏。进游戏后再选单人或双人。';
   const linked=!!ready();
   id('initial').hidden=linked;id('joined').hidden=!linked;
   if(linked){
@@ -462,7 +462,14 @@ function loadTitle(key,n,config){
   u.searchParams.set('perf',config.low?'8155':config.full?'full':'auto');
   const car=cars.get(config.car);
   const run=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id);
-  f.src=HallRoutes.frame(run,key==='dash'&&config.low?'lite':key);holder.replaceChildren(f);
+  // The duel uses a native two-seat channel and an independent viewport per
+  // screen. It is a single-file GitHub build with no separate launch wrapper.
+  if(key==='western'){
+    u.searchParams.set('v','western1');
+    if(run.searchParams.has('vehicle'))u.searchParams.set('vehicle',run.searchParams.get('vehicle'));
+    f.dataset.provider='github';f.src=u.href;
+  }else f.src=HallRoutes.frame(run,key==='dash'&&config.low?'lite':key);
+  holder.replaceChildren(f);
   if(['wide','station','native'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat,g.mode,config.pane);
 }
 function solo(key){

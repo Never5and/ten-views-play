@@ -85,6 +85,18 @@
       "visible": true
     },
     {
+      "id": "western",
+      "title": "理想同学大战西部快枪手",
+      "subtitle": "原声口令 · 西部对决",
+      "category": "0",
+      "tags": [
+        "solo",
+        "together",
+        "versus"
+      ],
+      "visible": true
+    },
+    {
       "id": "howl",
       "title": "哈尔的移动城堡",
       "subtitle": "风起四季 · 3D 漫游",
