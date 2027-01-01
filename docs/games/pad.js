@@ -2,6 +2,7 @@
    while the frame is active. Only the shelf and its dialogs use these keys. */
 (function(){
 'use strict';
+if(window.HallRoutes?.proof)return;
 if(typeof navigator.getGamepads!=='function')return;
 const $=s=>document.querySelector(s);
 let last=[],next=0,held='',point=null,enabled=false;
@@ -51,6 +52,7 @@ function tick(now){
     if(d?.id==='linker'){(tap(4)?$('#seat-left'):$('#seat-right')).click();mark(tap(4)?$('#link-now'):$('#digits button'))}
     else if(!d){
       const tabs=[...document.querySelectorAll('[data-group]')],i=tabs.findIndex(t=>t.getAttribute('aria-pressed')==='true');
+      if(!tabs.length)return;
       const chosen=tabs[(i+(tap(4)?-1:1)+tabs.length)%tabs.length];chosen.click();
       mark($('article:not([hidden]) .cover')||chosen);
     }

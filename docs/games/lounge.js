@@ -2,15 +2,16 @@
    each selection. Only locally defined title IDs are accepted from the peer. */
 (function(){
 'use strict';
+if(window.HallRoutes?.proof)return;
 const W=window.TwinWire,q=s=>document.querySelector(s),id=k=>document.getElementById(k);
 const open=id('connect-lobby'),panel=id('linker'),pin=id('pin'),action=id('link-now');
 const stage=id('theater'),holder=id('playing'),waiting=id('stage-wait'),tip=id('session-tip');
 const local=document.documentElement.dataset.edition==='local';
 const byKey=new Map(linkedTitles.map(g=>[g.k,g]));
-const route=new Map(linkedTitles.map(g=>[g.k,new URL(g.url,location.href)]));
+const route=new Map(linkedTitles.map(g=>[g.k,HallRoutes.paired(g)]));
 for(const [key,name] of [['duet','理想 Vibe-2'],['steady','稳稳地接住你']]){
   byKey.set(key,{...byKey.get('music'),k:key,name,mode:'film',room:key});
-  route.set(key,new URL(key+'/',route.get('music')));
+  route.set(key,HallRoutes.film(route.get('music'),key));
 }
 const pinKey='n5.twin-session.v2';
 const search=new URLSearchParams(location.search);
@@ -414,7 +415,7 @@ function loadTitle(key,n,config){
     let w,doc;
     try{w=f.contentWindow;doc=f.contentDocument;if(!doc||w.location.origin!==location.origin)throw Error('Origin')}
     catch{return failed(a,'当前页面不能载入，试试返回大厅后重新打开。')}
-    if(w.location.href==='about:blank')return;
+    if(w.location.href==='about:blank'||w.location.pathname===HallRoutes.bridge)return;
     if(w.location.pathname!==u.pathname){failed(a,'已离开当前游戏，请返回大厅。');return}
     if(!doc.body||doc.title.includes('Page not found')){failed(a,'游戏页面暂时不可用，请重试。');return}
     localScreenButtons(w,g.mode);
@@ -460,11 +461,12 @@ function loadTitle(key,n,config){
   u.searchParams.set('v','room7');
   u.searchParams.set('perf',config.low?'8155':config.full?'full':'auto');
   const car=cars.get(config.car);
-  f.src=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id).href;holder.replaceChildren(f);
+  const run=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id);
+  f.src=HallRoutes.frame(run,key==='dash'&&config.low?'lite':key);holder.replaceChildren(f);
   if(['wide','station','native'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat,g.mode,config.pane);
 }
 function solo(key){
- const u=new URL(route.get(key==='dash'&&N5Display.low?'lite':key));
+ const u=HallRoutes.get(byKey.get(key==='dash'&&N5Display.low?'lite':key));
  u.searchParams.set('vehicle',N5Display.vehicle.id);
  if(N5Display.pref!=='auto'||N5Display.low&&!N5Display.vehicle.chip)
   u.searchParams.set('perf',N5Display.low?'8155':N5Display.pref);
