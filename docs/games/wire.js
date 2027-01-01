@@ -12,7 +12,7 @@ function pin(){
 }
 const validToken=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
 const tooBig=384*1024;
-function dial({seat,room,relay,report,connected,received,ended}){
+function dial({seat,room,relay,report,connected,received,ended,loading}){
   if(![0,1].includes(seat)||!(/^\d{4}$/.test(room)||validToken(room)))throw Error('Invalid seat');
   const id=token(),born=Date.now(),timers=[],again=(fn,ms)=>timers.push(setInterval(()=>{if(!dead)fn()},ms));
   const later=(fn,ms)=>timers.push(setTimeout(()=>{if(!dead)fn()},ms));
@@ -53,9 +53,16 @@ function dial({seat,room,relay,report,connected,received,ended}){
     if(name!=='同机直连'){bc?.close();bc=null}
     if(name!=='双屏直连'){try{agent?.destroy()}catch{} agent=null;lane=null}
     send(['hello',2,seat,id]);
+    let probe=0;
     again(()=>{
       const now=performance.now();
-      if(!document.hidden&&now-last>(live?15000:8500)){broken();return}
+      // First-time model compilation can block a car browser's message loop.
+      // Give both message queues one more chance to drain after such a stall.
+      const grace=!live?8500:loading?.()?42000:15000;
+      if(!document.hidden&&now-last>grace){
+        if(probe&&now-probe>1750){broken();return}
+        if(!probe)probe=now;
+      }else probe=0;
       if(!live)send(['hello',2,seat,id]);
       else send(['ping',now]);
     },1200);

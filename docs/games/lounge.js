@@ -34,6 +34,7 @@ window.addEventListener('n5profile',()=>{
 const sideText=()=>seat?'右屏':'左屏';
 let state='idle',seat=0,code='',ticket='',attempt=0,wire=null,restoring=false,started=0;
 let game=null,round=0,returnFocus=null,backLive=false,quiet=false,tipTimer=0,restoreTimer=0;
+let interrupted='';
 let nextCode=W.pin(),rightCode='',isHistory=false;
 const ready=()=>state==='paired'&&wire?.active;
 const sent=data=>wire?.active&&wire.send(data);
@@ -105,7 +106,7 @@ function input(v){
 }
 function drop(reason='',prominent=false){
   attempt++;clearTimeout(restoreTimer);
-  const c=wire;wire=null;state='idle';ticket='';code='';restoring=false;peerLow=false;forget();
+  const c=wire;wire=null;state='idle';ticket='';code='';interrupted='';restoring=false;peerLow=false;forget();
   c?.close();unload(true);round=0;nextCode=W.pin();rightCode='';
   manage();
   if(reason){if(panel.open||prominent){settings();say(reason,true)}else toast(reason)}
@@ -116,9 +117,15 @@ function begin(){
   if(next.length!==4){say('请输入四位数字。',true);return}
   code=next;ticket='';restoring=false;started=Date.now();dial();
 }
-function restore(){
+function restore(lost=false){
   if(!ticket||!W.validToken(ticket)||!seat&&seat!==0)return;
-  if(!restoring)started=Date.now();
+  if(!restoring){
+    started=Date.now();
+    // Retry one interrupted title load only. A running game, a page
+    // refresh and an intentional disconnect must never restart a match.
+    interrupted=lost&&!seat&&game&&!game.live&&!game.problem&&!game.config.retry?
+      (game.g.mode==='film'?'music':game.g.k):'';
+  }
   restoring=true;state='waiting';wire?.drop();wire=null;attempt++;round=0;
   unload(true);manage();
   if(Date.now()-started>55000){drop('未能恢复连接。请两边重新配对。',true);return}
@@ -131,6 +138,7 @@ function dial(){
   state='waiting';manage();
   say(restoring?'正在恢复与另一屏的连接…':seat?'正在寻找左屏…':'等待右屏加入，投屏码 '+code);
   wire=W.dial({seat,room:restoring?ticket:code,relay:local,
+    loading:()=>!!game&&!game.live&&!game.problem,
     report:msg=>{if(attempt===gen)say(msg)},
     connected:c=>{
       if(gen!==attempt)return c.drop();
@@ -144,7 +152,7 @@ function dial(){
     received:m=>{if(gen===attempt)packet(m)},
     ended:(msg,retry,wasLive)=>{
       if(gen!==attempt)return;
-      if(ticket&&(retry||restoring&&!wasLive)){restore();return}
+      if(ticket&&(retry||restoring&&!wasLive)){restore(retry);return}
       drop(msg,!wasLive);
     }
   });
@@ -164,7 +172,9 @@ function joined(data){
   clearTimeout(restoreTimer);remember();manage();
   if(panel.open)panel.close();
   toast(conflict?'所选游戏不同。已配对，请重新选择一款游戏。':(again?'联动已恢复':'双联屏已连接')+' · '+sideText()+'，任选一款一起进入。');
-  if(next&&!again&&!seat)request(next);
+  const resume=interrupted;interrupted='';
+  if(again&&!seat&&resume&&allowed(resume))dispatch(resume,true);
+  else if(next&&!again&&!seat)request(next);
 }
 function packet(m){
   if(!Array.isArray(m))return;
@@ -212,9 +222,9 @@ function request(key){
   if(seat)sent(['request',round,key]);
   else dispatch(key);
 }
-function dispatch(key){
+function dispatch(key,retry=false){
   const n=round+1;
-  const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low()};
+  const p={seed:crypto.getRandomValues(new Uint32Array(1))[0],saved:TwinPanorama.snapshot(key),low:low(),retry};
   if(sent(['launch',n,key,p]))loadTitle(key,n,p);
 }
 function home(){
