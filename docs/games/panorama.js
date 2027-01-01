@@ -44,8 +44,8 @@ function storage(k,entries,seat){
   removeItem(n){if(!permitted(k,n))return;live.delete(n);if(!seat)localStorage.removeItem(n)}
  };
 }
-// Exchange just the aspect of one seat. Both simulation clients must start
-// with the same viewport, including when Android reserves different bars.
+// Preserve the launch handshake for peers with cached versions of the hall.
+// Current clients take their actual dimensions from the live stage.
 const designHeight=540,basePane=960,minPane=850,maxPane=1480;
 const validPane=n=>Number.isInteger(n)&&n>=minPane&&n<=maxPane;
 function paneWidth(){
@@ -53,7 +53,7 @@ function paneWidth(){
  const visible=view&&Math.abs(view.scale-1)<.01;
  const width=visible?view.width:page.clientWidth,height=visible?view.height:window.innerHeight;
  if(!(width>0&&height>0))return basePane;
- return Math.max(minPane,Math.min(maxPane,Math.round(designHeight*width/height)));
+ return Math.max(minPane,Math.min(maxPane,Math.ceil(designHeight*width/height-1e-6)));
 }
 function sharedPane(other){
  // A previously loaded version only understands 1920x540 input packets.
@@ -61,30 +61,40 @@ function sharedPane(other){
  // The geometric mean balances the proportional difference of unlike panels.
  return Math.round(Math.sqrt(paneWidth()*other));
 }
-function fit(box,f,seat,mode,pane){
- const joined=mode==='wide'||mode==='station';
- const part=joined&&validPane(pane)?pane:basePane;
- const half=joined&&seat===1;
- // The arcade already draws one 960x540 panel per client. The station and
- // panorama render one continuous world. Keep the frame and its input space
- // stable until the next launch, even if the toolbar or OS changes height.
+// The native viewport can change well after fullscreenchange on Android.
+// Reflow the game at a constant height, then apply ONE scale to both axes.
+// Only the subpixel remainder is clipped. Always keep the seam anchored.
+function fit(box,f,seat,mode){
+ const joined=mode==='wide'||mode==='station',half=joined&&seat===1;
  f.dataset.pane=seat?'right':'left';
  f.dataset.fit=mode;
  const style=f.style;
  style.position='absolute';
  style.transformOrigin='0 0';
- style.width=(joined?2*part:part)+'px';
  style.height=designHeight+'px';
- style.left=half?'-100%':'0';
- style.top='0';
- let lastW=0,lastH=0;
+ let lastW=0,lastH=0,lastPane=0;
  function layout(){
    const {width:w,height:h}=box.getBoundingClientRect();
    if(!(w>0&&h>0)||w===lastW&&h===lastH)return;
    lastW=w;lastH=h;
-   // The holder clips at the seam. A single contain scale would leave unused
-   // strips at the outside edges or above and below the playing area.
-   style.transform='scale('+(w/part)+','+(h/designHeight)+')';
+   const width=w*designHeight/h;
+   // Never turn a pair of portrait phones into a single-screen game. The
+   // ten fixed-size arcade titles also need their entire 16:9 playfield.
+   const part=joined?Math.min(maxPane,Math.max(minPane,Math.ceil(width-1e-6))):basePane;
+   const fit=Math.abs(width-part)>=1;
+   const scale=fit?Math.min(w/part,h/designHeight):Math.max(w/part,h/designHeight);
+   if(part!==lastPane){
+     style.width=(joined?2*part:part)+'px';
+     lastPane=part;
+   }
+   const gap=w-part*scale;
+   // Fixed-size arcade worlds meet at the inside edge of each panel.
+   style.left=((half?-part*scale:0)+(seat?0:gap))+'px';
+   style.top=((h-designHeight*scale)/2)+'px';
+   style.transform='scale('+scale+')';
+   style.clipPath=joined&&fit?(half?'inset(0 0 0 50%)':'inset(0 50% 0 0)'):'';
+   box.classList.toggle('bounded',fit);
+   box.classList.toggle('fixed-art',fit&&!joined);
  }
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
  observer?.observe(box);
@@ -94,13 +104,13 @@ function fit(box,f,seat,mode,pane){
  layout();
  function release(){
   observer?.disconnect();
+  box.classList.remove('bounded','fixed-art');
   for(const [target,type]of watch)target?.removeEventListener(type,layout);
  }
- // Some embedded browsers do not observe toolbar changes.
  release.resize=layout;
  return release;
 }
-function install(w,device,{k,seat,seed,saved,ready,error}){
+function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints}){
  const doc=w.document,real=w.performance.now.bind(w.performance);
  const raf=requestAnimationFrame,caf=cancelAnimationFrame,pending=new Map();
  let tick=0,seq=0,clock=1000,random=seed>>>0,ref=0,channel=null,dead=false;
@@ -172,7 +182,7 @@ function install(w,device,{k,seat,seed,saved,ready,error}){
  // is parsed, or pass it as a default argument to their shuffler. Set
  // the game frame's PRNG before those scripts, never the lobby's.
  w.Math.random=device.roll;
- const view=Object.freeze({get frame(){return tick},get seat(){return seat},get time(){return clock},
+ const view=Object.freeze({key:k,actionHints,get peerPane(){return otherPane?.()},get frame(){return tick},get seat(){return seat},get time(){return clock},
    get pending(){return pending.size},get shared(){return channel?.path==='同机直连'},
    get paused(){return !focus||!remoteFocus},get live(){return !!channel?.active&&!dead}});
  Object.defineProperty(w,'PanoramicPlay',{value:view});

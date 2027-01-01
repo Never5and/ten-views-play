@@ -209,11 +209,32 @@ html:has(#car-editor[open]){overflow:hidden}
  .bar-right{gap:0}
 }
 
-#theater[data-entry="duet"] #reveal,#theater[data-entry="steady"] #reveal{left:27%}
-#theater[data-side="right"][data-entry="five"] #reveal,
-#theater[data-side="right"][data-entry="valley"] #reveal,
-#theater[data-side="right"][data-entry="fiveintro"] #reveal{left:31%}
-#theater[data-side="left"][data-entry="howl"] #reveal{left:76%}
-#theater[data-side="right"][data-entry="howl"] #reveal{left:32%}
-#theater[data-side="left"][data-entry="road"] #reveal{left:67%}
-#theater[data-entry="music"] #reveal{left:54%}
+#theater[data-entry="duet"] #stage-controls,#theater[data-entry="steady"] #stage-controls{left:27%}
+#theater[data-side="right"][data-entry="five"] #stage-controls,
+#theater[data-side="right"][data-entry="valley"] #stage-controls,
+#theater[data-side="right"][data-entry="fiveintro"] #stage-controls{left:31%}
+#theater[data-side="left"][data-entry="howl"] #stage-controls{left:76%}
+#theater[data-side="right"][data-entry="howl"] #stage-controls{left:32%}
+#theater[data-side="left"][data-entry="road"] #stage-controls{left:67%}
+#theater[data-entry="music"] #stage-controls{left:54%}
+
+/* The toolbar overlays the viewport so opening it never squashes a game. */
+#playing{overflow:clip}
+.ribbon{position:absolute;inset:0 0 auto;z-index:10;box-shadow:0 4px 14px #09102c24}
+#stage-controls{position:absolute;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;z-index:7;pointer-events:none}
+#stage-controls button{pointer-events:auto;touch-action:manipulation}
+#stage-controls #reveal{position:static;transform:none;flex-shrink:0}
+#seat-full{display:inline-flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;min-height:44px;padding:5px 13px;color:white;font-size:15px;font-weight:700;background:#152441eb;border-radius:0 0 15px 15px;box-shadow:0 3px 10px #09133821}
+#seat-full svg,#pair-full svg{height:19px;width:19px}
+#seat-full:hover,#seat-full:focus-visible{background:#204788}
+#pair-full{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;min-height:44px}
+#playing.bounded{background:radial-gradient(ellipse at 12% 30%,#254365,transparent 62%),linear-gradient(114deg,#1b3554,#35436a 55%,#135464)}
+@media(max-width:640px){
+ #stage-controls #reveal{width:46px}
+ #stage-controls #reveal svg{width:40px;padding-inline:7px}
+ #seat-full{font-size:13px;gap:4px;padding-inline:8px}
+ #seat-full svg{height:15px;width:15px}
+}
+@media(max-width:440px){#seat-full span{display:none}#seat-full{min-width:44px}}
+
+#playing.fixed-art::before{content:"";position:absolute;inset:-18px;pointer-events:none;background:url("img/arc.webp") center/cover;filter:blur(14px) brightness(.55)}

@@ -26,6 +26,7 @@ function carLabel(){
 function edit(){
  if(game||state!=='idle'&&!ready())return settings();
  const f=document.createElement('iframe'),u=new URL('index.html',location.href);
+ if(HallRoutes.atMirror)u.searchParams.set('sharecode',new URL(HallRoutes.share).searchParams.get('sharecode'));
  u.searchParams.set('choose','1');u.searchParams.set('editor','1');
  u.searchParams.set('vehicle',N5Display.vehicle.id);
  if(ready())u.searchParams.set('linked','1');
@@ -91,7 +92,7 @@ function remember(){
 }
 function forget(){try{sessionStorage.removeItem(pinKey)}catch{}}
 function bare(){
-  carLabel();
+  carLabel();updateFull();
   open.dataset.state=ready()?'paired':state==='idle'?'idle':'waiting';
   const label=ready()?'已联动 · '+sideText():state==='idle'?'双联屏':restoring?'恢复中':'正在配对';
   open.querySelector('span').textContent=label;
@@ -113,8 +114,8 @@ function seats(){
   id('pin-label').textContent=right?'输入左屏的四位投屏码':'左屏投屏码';
   pin.value=idle?(right?rightCode:nextCode):code;
   action.disabled=idle&&right&&rightCode.length!==4;
-  action.textContent=idle?(right?'加入左屏':'开始配对'):(restoring?'停止恢复':'取消配对');
-  if(idle)say(right?'看左屏，输入相同的四位数字。':'点「开始配对」，再让右屏输入上面的数字。');
+  action.textContent=idle?(right?'加入并全屏':'配对并全屏'):(restoring?'停止恢复':'取消配对');
+  if(idle)say(right?'看左屏，输入相同的四位数字。':'点「配对并全屏」，再让右屏输入上面的数字。');
 }
 function manage(){
   bare();
@@ -150,7 +151,7 @@ function input(v){
 function drop(reason='',prominent=false){
   attempt++;clearTimeout(restoreTimer);
   const c=wire;wire=null;state='idle';ticket='';code='';interrupted='';restoring=false;peerLow=false;forget();
-  c?.close();unload(true);round=0;nextCode=W.pin();rightCode='';
+  c?.close();unload(true);endSessionScreen();round=0;nextCode=W.pin();rightCode='';
   manage();
   if(reason){if(panel.open||prominent){settings();say(reason,true)}else toast(reason)}
 }
@@ -158,7 +159,12 @@ function begin(){
   if(state!=='idle')return;
   const next=clean(pin.value);
   if(next.length!==4){say('请输入四位数字。',true);return}
-  code=next;ticket='';restoring=false;started=Date.now();dial();
+  code=next;ticket='';restoring=false;started=Date.now();
+  // Both seats get a real tap here. Do not wait for the network or try
+  // to forward a privileged browser gesture through a peer connection.
+  state='waiting';
+  localFullscreen(false);
+  dial();
 }
 function restore(lost=false){
   if(!ticket||!W.validToken(ticket)||!seat&&seat!==0)return;
@@ -188,7 +194,7 @@ function dial(){
       wire=c;state='greeting';
       if(!seat){
         if(!restoring)ticket=W.token();
-        sent(['welcome',ticket,code,[target,N5Display.low,N5Display.vehicle.id,localPane()]]);
+        sent(['welcome',ticket,code,[target,N5Display.low,N5Display.vehicle.id,localPane(),1]]);
       }
       setTimeout(()=>{if(attempt===gen&&state==='greeting')drop('版本不一致，请两边刷新后重试。',true)},8500);
     },
@@ -201,7 +207,7 @@ function dial(){
   });
   if(restoring)setTimeout(()=>{if(attempt===gen&&!ready())drop('未能恢复连接。请两边重新配对。',true)},Math.max(1000,56000-(Date.now()-started)));
 }
-let peerPane=0,lastSentPane=0;
+let peerPane=0,lastSentPane=0,actionHints=false;
 function localPane(){return TwinPanorama.paneWidth()}
 function dimensions(){
  if(!ready())return;
@@ -211,8 +217,9 @@ function dimensions(){
 window.addEventListener('resize',dimensions);
 window.visualViewport?.addEventListener('resize',dimensions);
 function joined(data){
+  actionHints=Array.isArray(data)&&data[4]===1;
   peerPane=Array.isArray(data)&&TwinPanorama.validPane(data[3])?data[3]:0;
-  lastSentPane=localPane();
+  lastSentPane=0;
   const remote=Array.isArray(data)&&linkedTitles.some(g=>g.k===data[0])?data[0]:'';
   peerLow=Array.isArray(data)&&data[1]===true;
   const conflict=!!target&&!!remote&&remote!==target;
@@ -224,7 +231,7 @@ function joined(data){
     if(cars.read(true)?.id!==N5Display.vehicle.id)u.searchParams.set('vehicle',N5Display.vehicle.id);
     history.replaceState(history.state,'',u);
   }
-  clearTimeout(restoreTimer);remember();manage();
+  clearTimeout(restoreTimer);remember();manage();dimensions();
   if(panel.open)panel.close();
   toast(conflict?'所选游戏不同。已配对，请重新选择一款游戏。':(again?'联动已恢复':'双联屏已连接')+' · '+sideText()+'，任选一款一起进入。');
   const resume=interrupted;interrupted='';
@@ -238,7 +245,7 @@ function packet(m){
     if(seat&&op==='welcome'&&W.validToken(n)&&(!restoring||n===ticket)&&v===code){
       const owner=Array.isArray(p)&&cars.get(p[2]);
       if((owner?.screen==='twin'||owner?.best)&&N5Display.vehicle.id!==owner.id)N5Display.choose(owner.id,true);
-      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low,N5Display.vehicle.id,localPane()]]);joined(p);
+      ticket=n;sent(['welcome-ok',ticket,[target,N5Display.low,N5Display.vehicle.id,localPane(),1]]);joined(p);
     }else if(!seat&&op==='welcome-ok'&&n===ticket)joined(v);
     return;
   }
@@ -305,7 +312,6 @@ function unload(back){
   try{a.unfit?.()}catch{}
   holder.replaceChildren();a.start=null;a.channel=null;
   if(!back)return;
-  leaveScreen();
   stage.hidden=true;document.documentElement.classList.remove('in-show');
   id('root').inert=false;q('.ribbon').hidden=false;id('reveal').hidden=true;
   if(isHistory&&history.state?.n5stage){quiet=true;history.back()}
@@ -319,7 +325,7 @@ function failed(a,text,notify=true){
   if(notify)sent(['error',a.n]);
   waiting.hidden=false;id('retry-title').hidden=false;
   id('wait-note').textContent=text;
-  q('.ribbon').hidden=false;id('reveal').hidden=true;
+  q('.ribbon').hidden=false;id('reveal').hidden=true;updateFull();
 }
 function prepare(a){
   if(a!==game||a.problem||a.live||!a.start)return;
@@ -373,7 +379,7 @@ function init(source,k,device){
    if(game===a&&device.low)id('seat-badge').querySelector('span').textContent=sideText()+' · 流畅';
  });
  a.release=TwinPanorama.install(source,device,{k:a.g.k,seat,seed:a.config.seed,saved:a.config.saved,
-   ready:fn=>register(source,a.g.room,fn),error:msg=>failed(a,msg)});
+   actionHints,otherPane:()=>peerPane,ready:fn=>register(source,a.g.room,fn),error:msg=>failed(a,msg)});
  return true;
 }
 window.Never5andLounge=Object.freeze({register,seatOf,init,vehicle,
@@ -382,7 +388,8 @@ window.Never5andLounge=Object.freeze({register,seatOf,init,vehicle,
  settings:source=>{if(game?.frame?.contentWindow===source&&ready())settings()}});
 function loadTitle(key,n,config){
   if(!ready())return;
-  const g=byKey.get(key),u=new URL(route.get(key==='dash'&&config.low?'lite':key));
+  const entry=key==='dash'&&config.low?'lite':key;
+  const g=byKey.get(key),u=new URL(route.get(entry));
   if(!g||u.origin!==location.origin)return;
   if(editor.open)editor.close();
   if(panel.open)panel.close();
@@ -399,7 +406,7 @@ function loadTitle(key,n,config){
   id('game-title').textContent=g.name;
   stage.dataset.entry=key;stage.dataset.side=seat?'right':'left';
   id('pad-help').hidden=true;
-  ribbon(false);
+  syncViewport();ribbon(false);
   id('stage-cover').src=g.thumb;id('wait-name').textContent=g.name;
   id('wait-note').textContent='正在为两块屏幕加载…';
   waiting.hidden=false;id('retry-title').hidden=true;
@@ -432,7 +439,13 @@ function loadTitle(key,n,config){
       // Use the player's full-height layout. Its normal 16:9 aperture is
       // otherwise aligned to the seam with an empty strip on each outside.
       const style=doc.createElement('style');
-      style.textContent='body.immersive #stage #aperture{width:100%!important;height:100%!important;aspect-ratio:auto}';
+      // Keep the entire panel video visible and its inside edge at the seam,
+      // even when one OS bar leaves a non-16:9 player.
+      const edge=seat?'left':'right',still=seat?'right.jpg':'left.jpg';
+      style.textContent='body.immersive #stage #aperture{width:100%!important;height:100%!important;aspect-ratio:auto}'+
+        'body.immersive #aperture .poster{background-size:cover;background-position:'+edge+' center}'+
+        'body.immersive #slab video{position:relative;object-fit:contain;object-position:'+edge+' center;background:transparent}'+
+        '@media(max-aspect-ratio:177/100),(min-aspect-ratio:179/100){body.immersive #slab::before{content:"";position:absolute;inset:-18px;background:#0b0e18 url("'+still+'") center/cover;filter:blur(14px) brightness(.55)}}';
       doc.head.appendChild(style);
     }
     if(g.mode==='station'||g.mode==='film'){
@@ -463,14 +476,16 @@ function loadTitle(key,n,config){
   const car=cars.get(config.car);
   const run=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id);
   // The duel uses a native two-seat channel and an independent viewport per
-  // screen. It is a single-file GitHub build with no separate launch wrapper.
+  // screen. Both hosts serve a single document with no separate launch wrapper.
   if(key==='western'){
     u.searchParams.set('v','western1');
     if(run.searchParams.has('vehicle'))u.searchParams.set('vehicle',run.searchParams.get('vehicle'));
-    f.dataset.provider='github';f.src=u.href;
-  }else f.src=HallRoutes.frame(run,key==='dash'&&config.low?'lite':key);
+    if(!HallRoutes.atMirror)f.dataset.provider='github';
+    f.src=u.href;
+  }else f.src=HallRoutes.frame(run,entry);
+  if(HallRoutes.atMirror)f.dataset.provider='workbuddy';
   holder.replaceChildren(f);
-  if(['wide','station','native'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat,g.mode,config.pane);
+  if(['wide','station','native'].includes(g.mode))a.unfit=TwinPanorama.fit(holder,f,seat,g.mode);
 }
 function solo(key){
  const u=HallRoutes.get(byKey.get(key==='dash'&&N5Display.low?'lite':key));
@@ -518,24 +533,51 @@ id('pad-help').onclick=()=>{
 };
 id('back-pair').onclick=id('lobby-return').onclick=home;
 id('retry-title').onclick=()=>{if(game)request(game.g.k)};
-// The full browser window belongs to one local user gesture. The peer may
-// hide or show its toolbar but cannot put this browser into system fullscreen.
-const nativeButton=id('browser-full');
-const fullscreenRoot=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const owner=()=>fullscreenRoot()===document.documentElement;
-let fullBusy=false;
+// Fullscreen belongs to one browsing context. The same root stays mounted
+// while picking a game, switching titles, and returning to the library.
+const nativeButton=id('browser-full'),quick=id('seat-full'),inPanel=id('pair-full');
+const root=document.documentElement;
+const fullscreenRoot=()=>document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement;
+const owner=()=>fullscreenRoot()===root||!fullscreenRoot()&&document.webkitIsFullScreen===true;
+let fullBusy=false,sessionScreen=false;
 function updateFull(){
- const active=owner();
- const title=active?'退出全屏':'本屏全屏';
- nativeButton.setAttribute('aria-label',title);
- nativeButton.setAttribute('aria-pressed',String(active));
- nativeButton.title=title;
- nativeButton.querySelector('span').textContent=title;
+ const active=owner(),on=sideText()+'全屏',title=active?'退出全屏':on;
+ for(const b of [nativeButton,inPanel]){
+   b.setAttribute('aria-label',title);
+   b.setAttribute('aria-pressed',String(active));
+   b.title=title;
+   b.querySelector('span').textContent=title;
+ }
+ quick.querySelector('span').textContent=on;
+ quick.setAttribute('aria-label',on);
+ quick.hidden=active||!game?.live||game.problem||id('reveal').hidden;
 }
+function syncViewport(){
+ if(!game)return;
+ const v=window.visualViewport,normal=v&&Math.abs(v.scale-1)<.01;
+ // Leave normal dimensions to CSS so a delayed resize event cannot pin
+ // the previous size. Override only a real visual viewport inset.
+ const css=stage.style;
+ css.width=normal&&v.width>0&&Math.abs(v.width-root.clientWidth)>1?v.width+'px':'';
+ css.height=normal&&v.height>0&&Math.abs(v.height-window.innerHeight)>1?v.height+'px':'';
+ css.left=normal&&v.offsetLeft?v.offsetLeft+'px':'';
+ css.top=normal&&v.offsetTop?v.offsetTop+'px':'';
+ game.unfit?.resize?.();
+}
+let pass=0,settle=0;
+function resized(){
+ updateFull();syncViewport();
+ cancelAnimationFrame(pass);clearTimeout(settle);
+ pass=requestAnimationFrame(syncViewport);
+ settle=setTimeout(()=>{updateFull();syncViewport();dimensions()},380);
+}
+for(const ev of ['resize','orientationchange','pageshow'])window.addEventListener(ev,resized);
+window.visualViewport?.addEventListener('resize',resized);
+window.visualViewport?.addEventListener('scroll',resized);
 function ribbon(hide){
  q('.ribbon').hidden=hide;
  id('reveal').hidden=!hide;
- game?.unfit?.resize?.();
+ updateFull();syncViewport();
  if(game?.live&&!panel.open)game.frame?.focus({preventScroll:true});
 }
 function toggleTools(){
@@ -544,31 +586,43 @@ function toggleTools(){
  ribbon(hide);
 }
 function leaveScreen(){
- const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ const exit=document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen;
  if(!owner()||!exit)return;
  try{return exit.call(document)?.catch?.(()=>{})}catch{}
 }
-async function localFullscreen(){
- if(!game||fullBusy)return;
- const current=game;
- fullBusy=true;
+function endSessionScreen(){
+ if(sessionScreen)leaveScreen();
+ sessionScreen=false;
+}
+async function localFullscreen(toggle=true,manual=toggle){
+ if(state==='idle'||fullBusy)return;
+ if(owner()){
+   if(toggle)await leaveScreen();
+   resized();return;
+ }
+ fullBusy=true;sessionScreen=true;
+ if(game?.live&&!game.problem&&!panel.open&&!q('.ribbon').hidden){
+   sent(['ribbon',round,true]);ribbon(true);
+ }
  try{
-  if(owner()){
-   await leaveScreen();
-   return;
-  }
-  ribbon(true);
-  const root=document.documentElement;
-  const expand=root.requestFullscreen||root.webkitRequestFullscreen;
-  if(!expand)throw Error('unsupported');
-  if(root.requestFullscreen)await expand.call(root,{navigationUI:'hide'});
-  else await expand.call(root);
-  if(!game)leaveScreen();
+   const expand=root.requestFullscreen||root.webkitRequestFullscreen||root.webkitRequestFullScreen;
+   if(!expand)throw Error('unsupported');
+   if(expand===root.requestFullscreen){
+     // Older WebViews only support the no-argument form.
+     try{await expand.call(root,{navigationUI:'hide'})}
+     catch(e){if(e?.name!=='TypeError'||owner())throw e;await expand.call(root)}
+   }else await expand.call(root);
+   if(state==='idle')leaveScreen();
  }catch{
-  if(game===current&&!current.problem)toast('已铺满本屏，系统栏由车机浏览器控制。',2600);
+   // A blocked or unavailable API must never cancel pairing or fake success.
+   if(manual&&!owner()&&state!=='idle'){
+     const note='请在'+sideText()+'使用车机浏览器的全屏按钮收起系统栏。';
+     if(panel.open)id('link-tip').textContent=note;
+     else toast(note,4800);
+   }
  }finally{
-  fullBusy=false;
-  updateFull();
+   fullBusy=false;
+   resized();
  }
 }
 // Route a child game's fullscreen button to the parent. Promoting the iframe
@@ -580,10 +634,11 @@ function localScreenButtons(w,mode){
  if(w.Element.prototype.webkitRequestFullscreen)w.Element.prototype.webkitRequestFullscreen=go;
 }
 for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
- updateFull();
- if(!game&&owner())leaveScreen();
+ if(state==='idle'&&owner()&&sessionScreen)endSessionScreen();
+ resized();
 });
-nativeButton.onclick=localFullscreen;
+nativeButton.onclick=inPanel.onclick=()=>localFullscreen();
+quick.onclick=()=>localFullscreen(false,true);
 id('maximize').onclick=id('reveal').onclick=toggleTools;
 updateFull();
 panel.addEventListener('close',()=>{if(game?.live)game.frame?.focus({preventScroll:true})});

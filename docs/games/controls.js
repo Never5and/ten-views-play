@@ -12,7 +12,8 @@ function valid(e,owner){
  if(!Array.isArray(e)||e.length<3||e.length>11||![0,1].includes(e[1])||owner!=null&&owner!==e[1])return false;
  if(e[0]==='k')return e.length===6&&typeof e[2]==='string'&&keyboard.test(e[2])&&
    [0,1].includes(e[3])&&[0,1].includes(e[4])&&[0,1].includes(e[5]);
- if(e[0]==='p')return e.length===10&&points.includes(e[2])&&Number.isInteger(e[3])&&e[3]>=0&&e[3]<65536&&
+ if(e[0]==='p')return (e.length===10||e.length===11&&Number.isInteger(e[10])&&
+   e[10]>=0&&e[10]<4096&&['pointerdown','pointerup','click'].includes(e[2]))&&points.includes(e[2])&&Number.isInteger(e[3])&&e[3]>=0&&e[3]<65536&&
    coord(e[4],e[5],e[1])&&types.includes(e[6])&&[0,1,2,3,4].includes(e[7])&&
    [0,1].includes(e[8])&&[-1,0,1,2].includes(e[9]);
  if(e[0]==='g')return e.length===3&&Array.isArray(e[2])&&e[2].length<=2&&e[2].every(p=>
@@ -34,11 +35,11 @@ function bind(w,seat,view,send){
   target.addEventListener(type,fn,{capture:true,passive});
   disposers.push(()=>target.removeEventListener(type,fn,true));
  };
- // Keep the wire format in its original 1920x540 coordinate system. The
- // negotiated viewport can be wider or narrower. Browser hit testing has
- // already undone the transform of the iframe at the time of the event.
- const rx=w.innerWidth/1920,ry=w.innerHeight/540;
- const xWire=x=>clamp(x/rx,seat*960,seat*960+959.99),yWire=y=>clamp(y/ry,0,539.99);
+ // Send and replay in normalized coordinates. Re-read the game viewport
+ // in both directions, including after a mid-game fullscreen or bar change.
+ const rx=()=>w.innerWidth/1920,ry=()=>w.innerHeight/540;
+ const xWire=x=>clamp(x/rx(),seat*960,seat*960+959.99),yWire=y=>clamp(y/ry(),0,539.99);
+ on(w,'resize',()=>{lastPoint.clear();releasePointers()});
  const hit=(x,y)=>{
    let node=doc.elementFromPoint(clamp(x,.01,w.innerWidth-.01),clamp(y,.01,w.innerHeight-.01))||doc.body;
    const shadow=node?.shadowRoot;
@@ -51,6 +52,35 @@ function bind(w,seat,view,send){
    replayed.add(e);target.dispatchEvent(e);
  }
  function unlock(){try{w.CarArcade?.unlock?.()}catch{}}
+ // A responsive UI can move a button even while both games are on the
+ // same frame. Exchange only its numeric position in a local list of game
+ // buttons. Legacy partners, continuous gestures and canvases keep the
+ // original packets. No peer-supplied selector, text or action is executed.
+ const buttonSelector='button,[role=button],[data-do],[data-act],[data-action],.pressable,.playNow';
+ const buttonFor=node=>node?.closest?.(buttonSelector);
+ // The studio's standalone touchend shortcut otherwise flips the local
+ // control panel before the shared pointer/click reaches the other seat.
+ if(view.key==='studio')on(w,'touchend',e=>{
+   if(e.isTrusted&&e.target?.closest?.('button[data-command="move-controls"]'))e.stopImmediatePropagation();
+ },true);
+ function annotate(packet,node){
+   if(!view.actionHints||!['pointerdown','pointerup','click'].includes(packet[2]))return;
+   const b=buttonFor(node);
+   if(!b||b.disabled||b.getRootNode()!==doc||b.closest('a,[data-lounge-link]'))return;
+   const i=Array.prototype.indexOf.call(doc.querySelectorAll(buttonSelector),b);
+   if(i>=0&&i<4096)packet.push(i);
+ }
+ function buttonPoint(index,side,x,y){
+   const b=doc.querySelectorAll(buttonSelector)[index];
+   if(!b||b.disabled||b.closest('a,[inert],[hidden],[data-lounge-link]'))return null;
+   if(buttonFor(hit(x,y))===b)return [x,y];
+   const rect=b.getBoundingClientRect(),cx=rect.left+rect.width*.5,cy=rect.top+rect.height*.5;
+   const half=w.innerWidth/2;
+   if(!(rect.width>0&&rect.height>0&&cx>=side*half&&cx<(side+1)*half&&cy>=0&&cy<w.innerHeight))return null;
+   if(Math.abs(cx-x)>half*.26||Math.abs(cy-y)>w.innerHeight*.3||!b.contains(hit(cx,cy)))return null;
+   return [cx,cy];
+ }
+ const cancelled=new Set();
  function pointer(e){
   if(!e.isTrusted||replayed.has(e))return;
   if(e.type==='pointerleave'&&e.target!==doc.documentElement)return;
@@ -61,11 +91,18 @@ function bind(w,seat,view,send){
   e.stopImmediatePropagation();
   if(e.type==='click'&&!e.target?.closest?.('input[type=range]'))e.preventDefault();
   const pid=Math.abs(e.pointerId||0)%65536;
+  if(e.type==='pointerdown')cancelled.delete(pid);
+  else if(cancelled.has(pid)){
+    // Ignore the compatibility click following a drag cancelled by a reflow.
+    if(e.type==='click'){cancelled.delete(pid);e.preventDefault()}
+    if(e.type!=='pointermove'||e.buttons)return;
+  }
   const p=['p',seat,e.type,pid,xWire(e.clientX),yWire(e.clientY),
     types.includes(e.pointerType)?e.pointerType:'mouse',e.buttons&3,e.isPrimary?1:0,clamp(e.button,-1,2)];
   if(e.type==='pointermove'){
     moves.set(pid,p);return;
   }
+  annotate(p,e.target);
   if(moves.has(pid)){send(moves.get(pid));moves.delete(pid)}
   if(e.type==='pointerdown')held.set(pid,p);
   if(e.type==='pointerup'||e.type==='pointercancel')held.delete(pid);
@@ -141,9 +178,31 @@ function bind(w,seat,view,send){
    if(key!==padKey){padKey=key;send(['g',seat,p])}
   }catch{}
  }
+ // Canvas games can have different safe widths while only one
+ // car browser has hidden its dock. The top row is anchored to the panel's
+ // right edge, while Lico Rico's title controls are centred. Preserve
+ // those offsets instead of replaying a tap on a neighbouring camera button.
+ function localPoint(side,u,v){
+   const from=view.peerPane,to=w.innerWidth/2;
+   if(side===seat||!from||from===to||view.key!=='five'&&view.key!=='beat')return [u*rx(),v*ry()];
+   const offset=(u-side*960)*from/960,edge=from-offset;
+   let x=offset*to/from,y=v;
+   if(v<67&&edge<238)x=to-edge;
+   else if(view.key==='five'&&w.CarArcade?.menuReady){
+     // The stage picker drops a row below 1276 design units.
+     const sourceY=from<957?164.25:102;
+     if(edge<168&&Math.abs(v-sourceY)<26){x=to-edge;y+=(to<957?164.25:102)-sourceY}
+     else x=to/2+(offset-from/2);
+   }
+   return [side*to+clamp(x,.01,to-.01),y*ry()];
+ }
  function deliver(p,time){
   const [op,s,t,index,u,v,type,buttons,primary,button]=p;
-  const x=op==='p'?u*rx:u,y=op==='p'?v*ry:v;
+  let [x,y]=op==='p'?localPoint(s,u,v):[u,v];
+  if(op==='p'&&s!==seat&&view.actionHints&&p.length===11&&!captures.has(id(s,index))){
+    const point=buttonPoint(p[10],s,x,y);
+    if(point)[x,y]=point;
+  }
   const init={bubbles:true,cancelable:true,composed:true,view:w};
   if(op==='p'){
    const pid=id(s,index),before=lastPoint.get(pid),target=captures.get(pid)||hit(x,y);
@@ -160,7 +219,7 @@ function bind(w,seat,view,send){
    const key=t==='Space'?' ':t.startsWith('Key')?(y?t.slice(3):t.slice(3).toLowerCase()):t.startsWith('Digit')?t.slice(5):t;
    dispatch(doc.body,new w.KeyboardEvent(index?'keydown':'keyup',{...init,key,code:t,repeat:!!x,shiftKey:!!y}),time);
   }else if(op==='w'){
-   dispatch(hit(t*rx,index*ry),new w.WheelEvent('wheel',{...init,clientX:t*rx,clientY:index*ry,deltaX:x,deltaY:y}),time);
+   dispatch(hit(t*rx(),index*ry()),new w.WheelEvent('wheel',{...init,clientX:t*rx(),clientY:index*ry(),deltaX:x,deltaY:y}),time);
   }else if(op==='g'){
    const change=pads[s].length!==t.length;
    pads[s]=t;
@@ -174,10 +233,21 @@ function bind(w,seat,view,send){
    a.scrollLeft=index;a.scrollTop=x;scrolling.set(a,[a.scrollLeft,a.scrollTop]);
   }
  }
+ function releasePointers(){
+   // A resize can move controls out from under a held finger. The queued
+   // press may still be in flight, so never repurpose its packet in place.
+   for(const p of held.values()){
+     if(cancelled.size>=128)cancelled.delete(cancelled.values().next().value);
+     cancelled.add(p[3]);
+     const cancel=p.slice(0,10);
+     cancel[2]='pointercancel';cancel[7]=0;send(cancel);
+   }
+   held.clear();moves.clear();
+ }
  function release(){
-   for(const p of held.values()){p[2]='pointercancel';p[7]=0;send(p)}
-   for(const p of keys.values()){p[3]=0;send(p)}
-   keys.clear();held.clear();moves.clear();padKey='';
+   releasePointers();
+   for(const p of keys.values()){const up=p.slice();up[3]=0;send(up)}
+   keys.clear();padKey='';
  }
  return {sample,release,deliver,destroy(){destroyed=true;for(const f of disposers)f();captures.clear();moves.clear()}};
 }

@@ -90,7 +90,7 @@ function filter(){
 tagBox.onchange=()=>{tag=tagBox.value;filter()}
 $('#search').oninput=()=>{if(library)filter()}
 $('#clear-filter').onclick=()=>{group='all';tag=tagBox.value='';$('#search').value='';filter()}
-const qrSrc=g=>source.enabled?g.qr+'?v=shelf1':g.qr
+const qrSrc=g=>source.atMirror&&g.k==='western'?'qr/western-wb.png':source.enabled?g.qr+'?v=shelf1':g.qr
 function show(type){
  const g=games[current],url=source.get(g).href
  dialog.querySelector('.row').hidden=false
@@ -118,7 +118,9 @@ async function refreshBooks(){
  const timeout=setTimeout(()=>controller?.abort(),6500)
  try{
   const dest=new URL('catalog.json',location.href)
-  if(source.atMirror)dest.href=source.share+'catalog.json'
+  // Keep every navigation and game resource on the mirror. Only the
+  // published ordering is refreshed in the background from the editor.
+  if(source.atMirror)dest.href=source.primary+'/ten-views-play/games/catalog.json'
   dest.searchParams.set('v',Math.floor(Date.now()/120000))
   const r=await fetch(dest,{cache:'no-store',credentials:'omit',signal:controller?.signal})
   if(!r.ok)throw Error('目录加载失败')
@@ -142,7 +144,8 @@ if(source.proof){
  })
  parent.postMessage({type:'preview-ready'},location.origin)
 }else{
- setTimeout(()=>{if(!library)render(cached())},1350)
+ if(source.atMirror)render(cached())
+ else setTimeout(()=>{if(!library)render(cached())},1350)
  refreshBooks()
  let stamp=Date.now()
  document.addEventListener('visibilitychange',()=>{
@@ -159,7 +162,7 @@ async function exportPoster(evt){
  const el=evt.currentTarget
  if(el.getAttribute('aria-busy')==='true')return
  el.setAttribute('aria-busy','true')
- const data=library,items=[{name:'游戏厅',pic:hubCode,sub:'选年款，或选择手机、PC'},...data.games.filter(g=>g.visible).map(g=>({name:g.title,pic:qrSrc(names.get(g.id).g),sub:g.subtitle}))]
+ const data=library,items=[{name:'游戏厅',pic:source.atMirror?'qr/hall-wb.png':hubCode,sub:'选年款，或选择手机、PC'},...data.games.filter(g=>g.visible).map(g=>({name:g.title,pic:qrSrc(names.get(g.id).g),sub:g.subtitle}))]
  try{
   const images=await Promise.all(items.map(item=>new Promise((ok,fail)=>{
     const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=item.pic
