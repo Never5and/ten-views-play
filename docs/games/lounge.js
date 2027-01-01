@@ -120,7 +120,7 @@ function seats(){
 function manage(){
   bare();
   profile();
-  id('pair-intro').textContent=target==='western'?'配对后进入对决，左屏是西部快枪手，右屏是理想同学。':target?'配对成功后一起打开《'+byKey.get(target).name+'》的主菜单。':'配对一次，两屏拼成大连屏。进游戏后再选单人或双人。';
+  id('pair-intro').textContent=target==='western'?'配对后两屏拼成一张大连屏，先进入游戏主菜单，再选单人或双人。':target?'配对成功后一起打开《'+byKey.get(target).name+'》的主菜单。':'配对一次，两屏拼成大连屏。进游戏后再选单人或双人。';
   const linked=!!ready();
   id('initial').hidden=linked;id('joined').hidden=!linked;
   if(linked){
@@ -496,10 +496,10 @@ function loadTitle(key,n,config){
   u.searchParams.set('perf',config.low?'8155':config.full?'full':'auto');
   const car=cars.get(config.car);
   const run=cars.page(u,car?.screen==='twin'||car?.best?car.id:N5Display.vehicle.id);
-  // The duel uses a native two-seat channel and an independent viewport per
-  // screen. Both hosts serve a single document with no separate launch wrapper.
+  // Western measures both viewports over its game channel and draws the
+  // shared menu and arena itself. Do not apply a second crop in the shelf.
   if(key==='western'){
-    u.searchParams.set('v','western1');
+    u.searchParams.set('v','western2');
     if(run.searchParams.has('vehicle'))u.searchParams.set('vehicle',run.searchParams.get('vehicle'));
     if(!HallRoutes.atMirror)f.dataset.provider='github';
     f.src=u.href;
