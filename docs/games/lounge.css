@@ -238,3 +238,12 @@ html:has(#car-editor[open]){overflow:hidden}
 @media(max-width:440px){#seat-full span{display:none}#seat-full{min-width:44px}}
 
 #playing.fixed-art::before{content:"";position:absolute;inset:-18px;pointer-events:none;background:url("img/arc.webp") center/cover;filter:blur(14px) brightness(.55)}
+
+/* Keep the quality buttons reachable in the short passenger window. */
+#profile-row{flex-wrap:wrap}
+#profiles{flex:1 1 266px;max-width:323px}
+#profiles button{flex:1;padding:5px 8px;min-height:42px;min-width:46px}
+#quick-picture{font-variant-numeric:tabular-nums;background:#163e4b;color:#9ef0d9}
+@media(max-width:650px){#quick-picture{font-size:0;padding:4px}#quick-picture::before{content:'画质';font-size:14px}#seat-badge span{display:none}}
+@media(max-width:440px){#profiles{max-width:none}#profile-row>div:first-child{display:flex;gap:10px;align-items:center}}
+@media(max-height:475px){#profiles button{min-height:36px}}

@@ -83,6 +83,14 @@ function fit(box,f,seat,mode){
    const part=joined?Math.min(maxPane,Math.max(minPane,Math.ceil(width-1e-6))):basePane;
    const fit=Math.abs(width-part)>=1;
    const scale=fit?Math.min(w/part,h/designHeight):Math.max(w/part,h/designHeight);
+   const oldScale=Number(f.dataset.projection);
+   f.dataset.projection=String(scale);
+   // A fullscreen transition may double the available pixels with no
+   // change to the logical dimensions of the panorama.
+   if(part===lastPane&&oldScale&&Math.abs(oldScale-scale)>.002){
+     const w=f.contentWindow;
+     if(w?.N5Display&&!w.N5Display.low)w.dispatchEvent(new w.Event('resize'));
+   }
    if(part!==lastPane){
      style.width=(joined?2*part:part)+'px';
      lastPane=part;
@@ -116,7 +124,7 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
  let tick=0,seq=0,clock=1000,random=seed>>>0,ref=0,channel=null,dead=false;
  let prev=0,anchor=0,confirmed=0,slowPeer=false,started=false,lastReply=0;
  let focus=true,remoteFocus=true,stalled=false;
- const waiting=[],soft=w.N5Display.low;
+ const waiting=[];
  const music=k==='beat';
  let cue=null,otherCue=-1,cueTimer=0;
  function clearCue(){
@@ -167,10 +175,9 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
    };
  }
  w.addEventListener('n5profile',()=>{
-  if(!dead&&device.low&&!soft){
-    window.N5Display.adapt();
-    if(channel?.active)channel.send(['eco']);
-  }
+   if(dead)return;
+   slowPeer=false;anchor=0;
+   if(device.low&&device.pref==='auto'&&channel?.active)channel.send(['eco']);
  });
  device.realNow=real;
  device.store=storage(k,saved,seat);
@@ -192,6 +199,7 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
  // Keep fullscreen controls within the paired viewport. Promoting a single
  // iframe to fullscreen would reveal the entire 32:9 canvas in one seat.
  let inputSeat=-1;
+ device.localInput=()=>inputSeat===-1||inputSeat===seat;
  function fullscreen(){
    // A replay is delivered on both browsers. Only the seat where the player
    // actually tapped is allowed to request browser fullscreen.
@@ -260,7 +268,7 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
   if(dead||!channel?.active)return;
   ref=raf(drive);
   if(!focus||!remoteFocus){anchor=prev=0;return}
-  const fps=soft||device.low||slowPeer?30:60;
+  const fps=device.low||device.pref==='auto'&&slowPeer?30:60;
   const interval=1000/fps;
   if(anchor&&now-anchor+.8<interval)return;
   anchor=anchor&&now-anchor<interval*1.65?anchor+interval:now;
@@ -291,7 +299,7 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
  function receive(m){
   if(dead||!Array.isArray(m))return;
   const [op,n,dt,events]=m;
-  if(op==='eco'){slowPeer=true;device.adapt();return}
+  if(op==='eco'){if(device.pref==='auto'){slowPeer=true;device.adapt()}return}
   if(op==='song'&&music&&Number.isSafeInteger(n)&&n>=0){
     if(seat)startCue(n);else otherCue=n;
     return;
@@ -315,7 +323,7 @@ function install(w,device,{k,seat,seed,saved,ready,error,otherPane,actionHints})
    if(music&&m[4]!=null&&(!Number.isFinite(m[4])||Math.abs(m[4])>100000))return;
    if(step(dt,events,m[4])&&tick%2===0)channel.send(['a',tick,device.low]);
   }else if(op==='a'&&Number.isInteger(n)&&n<=tick&&n>confirmed){
-   confirmed=n;lastReply=performance.now();if(dt===true)slowPeer=true;
+   confirmed=n;lastReply=performance.now();slowPeer=dt===true&&device.pref==='auto';
   }else if(op==='i'&&waiting.length<180&&TwinControls.valid(n,1))waiting.push(n);
  }
  function go(ch){
