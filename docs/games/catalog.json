@@ -74,17 +74,6 @@
   ],
   "games": [
     {
-      "id": "arc",
-      "title": "十景街机厅",
-      "subtitle": "10 款游戏合集",
-      "category": "0",
-      "tags": [
-        "arcade",
-        "together"
-      ],
-      "visible": true
-    },
-    {
       "id": "tofu",
       "title": "豆腐大战理想同学",
       "subtitle": "寒冰冲刺 · 砧板生存",
@@ -92,16 +81,6 @@
       "tags": [
         "action",
         "together"
-      ],
-      "visible": true
-    },
-    {
-      "id": "music",
-      "title": "理想点歌台",
-      "subtitle": "双屏 MV · 两首可选",
-      "category": "3",
-      "tags": [
-        "rhythm"
       ],
       "visible": true
     },
@@ -117,6 +96,28 @@
       "visible": true
     },
     {
+      "id": "five",
+      "title": "理克理克",
+      "subtitle": "五个世界 · 四十关",
+      "category": "0",
+      "tags": [
+        "relax",
+        "solo"
+      ],
+      "visible": true
+    },
+    {
+      "id": "tv",
+      "title": "怪事 TV",
+      "subtitle": "双屏闪玩秀",
+      "category": "0",
+      "tags": [
+        "arcade",
+        "together"
+      ],
+      "visible": true
+    },
+    {
       "id": "beat",
       "title": "节拍派对",
       "subtitle": "20 关节奏挑战",
@@ -124,6 +125,28 @@
       "tags": [
         "rhythm",
         "together"
+      ],
+      "visible": true
+    },
+    {
+      "id": "dash",
+      "title": "理想大逃亡",
+      "subtitle": "单人挑战 · 双人分屏",
+      "category": "0",
+      "tags": [
+        "speed",
+        "solo",
+        "together"
+      ],
+      "visible": true
+    },
+    {
+      "id": "music",
+      "title": "理想点歌台",
+      "subtitle": "双屏 MV · 两首可选",
+      "category": "3",
+      "tags": [
+        "rhythm"
       ],
       "visible": true
     },
@@ -150,29 +173,6 @@
       "visible": true
     },
     {
-      "id": "dash",
-      "title": "理想大逃亡",
-      "subtitle": "单人挑战 · 双人分屏",
-      "category": "0",
-      "tags": [
-        "speed",
-        "solo",
-        "together"
-      ],
-      "visible": true
-    },
-    {
-      "id": "five",
-      "title": "理克理克",
-      "subtitle": "五个世界 · 四十关",
-      "category": "0",
-      "tags": [
-        "relax",
-        "solo"
-      ],
-      "visible": true
-    },
-    {
       "id": "forest",
       "title": "林间来信",
       "subtitle": "四季驾驶",
@@ -184,17 +184,6 @@
       "visible": true
     },
     {
-      "id": "tv",
-      "title": "怪事 TV",
-      "subtitle": "双屏闪玩秀",
-      "category": "0",
-      "tags": [
-        "arcade",
-        "together"
-      ],
-      "visible": true
-    },
-    {
       "id": "studio",
       "title": "回光照相馆",
       "subtitle": "恐怖解谜 · 含惊吓与闪光",
@@ -202,6 +191,17 @@
       "tags": [
         "mystery",
         "story"
+      ],
+      "visible": true
+    },
+    {
+      "id": "arc",
+      "title": "十景街机厅",
+      "subtitle": "10 款游戏合集",
+      "category": "0",
+      "tags": [
+        "arcade",
+        "together"
       ],
       "visible": true
     }
