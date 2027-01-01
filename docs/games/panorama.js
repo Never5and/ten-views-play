@@ -92,10 +92,13 @@ function fit(box,f,seat,mode,pane){
   [document,'fullscreenchange'],[document,'webkitfullscreenchange']];
  for(const [target,type]of watch)target?.addEventListener(type,layout);
  layout();
- return ()=>{
+ function release(){
   observer?.disconnect();
   for(const [target,type]of watch)target?.removeEventListener(type,layout);
- };
+ }
+ // Some embedded browsers do not observe toolbar changes.
+ release.resize=layout;
+ return release;
 }
 function install(w,device,{k,seat,seed,saved,ready,error}){
  const doc=w.document,real=w.performance.now.bind(w.performance);

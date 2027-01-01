@@ -526,6 +526,7 @@ function updateFull(){
 function ribbon(hide){
  q('.ribbon').hidden=hide;
  id('reveal').hidden=!hide;
+ game?.unfit?.resize?.();
  if(game?.live&&!panel.open)game.frame?.focus({preventScroll:true});
 }
 function toggleTools(){
